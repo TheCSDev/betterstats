@@ -27,10 +27,19 @@ public final class McbsEditorFileTabGUI extends McbsEditorTabGUI<McbsEditorFileT
 	// ================================================== ==================================================
 	//                               McbsEditorTabFileGUI IMPLEMENTATION
 	// ================================================== ==================================================
+	private long lastSeenFilterEditCount = Long.MAX_VALUE; //for keeping up-to-date with tab's filter changes
+	// ==================================================
 	public McbsEditorFileTabGUI(@NotNull McbsEditorFileTab editorTab) throws NullPointerException {
 		super(editorTab);
 	}
 	// ==================================================
+	protected final @Override void tickTabGuiCallback() {
+		//if last seen filter edit count is out of date, we need to reinitialize the stats panel
+		if(this.lastSeenFilterEditCount != getEditorTab().getFilterEditCount())
+			findChild(el -> el instanceof StatsPanel, true).ifPresent(TElement::clearAndInit);
+			// ^ the element's init code updates the last seen filter edit count
+	}
+	// --------------------------------------------------
 	protected final @Override void initTabGuiCallback()
 	{
 		//initialize and add the stats filters panel
@@ -134,6 +143,9 @@ public final class McbsEditorFileTabGUI extends McbsEditorTabGUI<McbsEditorFileT
 			//not null argument requirements
 			Objects.requireNonNull(tab, "Missing editor 'tab' instance");
 			Objects.requireNonNull(view, "Missing editor 'stats view' instance");
+
+			//update the last seen filter edit count to the current one
+			McbsEditorFileTabGUI.this.lastSeenFilterEditCount = tab.getFilterEditCount();
 
 			//initialize the panel
 			final var panel = new TPanelElement.Paintable(0, 0, 0x33FFFFFF);
