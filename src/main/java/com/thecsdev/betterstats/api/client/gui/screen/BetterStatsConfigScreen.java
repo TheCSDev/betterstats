@@ -27,7 +27,7 @@ import com.thecsdev.commonmc.api.client.gui.tooltip.TTooltip;
 import com.thecsdev.commonmc.api.client.gui.widget.TCheckboxWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.TClickableWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.TScrollBarWidget;
-import com.thecsdev.commonmc.api.client.gui.widget.text.TSimpleTextFieldWidget;
+import com.thecsdev.commonmc.api.client.gui.widget.text.TTextFieldWidget;
 import com.thecsdev.commonmc.resource.TLanguage;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -635,7 +635,7 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 		}
 
 		/**
-		 * Initializes a {@link TSimpleTextFieldWidget} setting row.
+		 * Initializes a {@link TTextFieldWidget} setting row.
 		 * @param name The setting's display name.
 		 * @param tooltipText The setting's tooltip text, or {@code null} if there is none.
 		 * @param value The setting's current value.
@@ -689,13 +689,12 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 			final int fieldX = stacked ?
 					nameX :
 					(this.contentX + this.contentWidth - ROW_PAD_X - controlW);
-			final var in_value = new TSimpleTextFieldWidget();
-			in_value.getTextLabel().textScaleProperty().set(0.9, Section.class);
+			final var in_value = new TTextFieldWidget();
+			in_value.textScaleProperty().set(0.9, Section.class);
 			in_value.textProperty().set(value, Section.class);
 			in_value.textProperty().addChangeListener(changeListener);
 			in_value.setBounds(fieldX, fieldY, controlW, CONTROL_HEIGHT);
 			row.add(in_value);
-			in_value.clearAndInit(); //band-aid fix to its internal text labels disappearing
 
 			//return this section for chaining
 			return this;
