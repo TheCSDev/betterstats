@@ -27,7 +27,7 @@ public final class McbsEditorFileTabGUI extends McbsEditorTabGUI<McbsEditorFileT
 	// ================================================== ==================================================
 	//                               McbsEditorTabFileGUI IMPLEMENTATION
 	// ================================================== ==================================================
-	private long lastSeenFilterEditCount = Long.MAX_VALUE; //for keeping up-to-date with tab's filter changes
+	private long lastSeenFilterEditCount = Long.MIN_VALUE; //for keeping up-to-date with tab's filter changes
 	// ==================================================
 	public McbsEditorFileTabGUI(@NotNull McbsEditorFileTab editorTab) throws NullPointerException {
 		super(editorTab);
