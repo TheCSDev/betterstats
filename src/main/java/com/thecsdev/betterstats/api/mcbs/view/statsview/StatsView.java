@@ -114,6 +114,7 @@ public abstract class StatsView implements TDropdownWidget.Entry
 		 */
 		default @ApiStatus.NonExtendable void setStatsView(@Nullable StatsView statsView) {
 			getFilters().setProperty(StatsView.class, FID_STATSVIEW, statsView);
+			getTab().addEditCount(); //refreshes entire gui (filters + stats)
 		}
 		// --------------------------------------------------
 		/**

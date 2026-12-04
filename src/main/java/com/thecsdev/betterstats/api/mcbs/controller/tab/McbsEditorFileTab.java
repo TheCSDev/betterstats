@@ -63,6 +63,8 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	private final @NotNull  Map<Identifier, McbsGoal> _roGoals;
 	private final @NotNull  StatsView.Filters         _statFilters = new Filters();
 	private       @Nullable Path                      _lastSaveFile;
+	// --------------------------------------------------
+	private                 long                      filterEditCount = Long.MIN_VALUE;
 	// ==================================================
 	public McbsEditorFileTab(@NotNull McbsFile mcbsFile) throws NullPointerException {
 		this.mcbsFile = Objects.requireNonNull(mcbsFile);
@@ -215,6 +217,26 @@ public final class McbsEditorFileTab extends McbsEditorTab
 		try { return this.mcbsFile.getGoals().keySet().remove(id); }
 		finally { addEditCount(); }
 	}
+	// ==================================================
+	/**
+	 * Returns the total number of edits to {@code Filters} made via
+	 * {@link #getStatFilters()}. This value increments each time a change occurs.
+	 * <p>
+	 * This can be used to track filter changes and determine if this tab's filters
+	 * have been modified since they were last checked.
+	 * @since 5.10.0
+	 */
+	public final long getFilterEditCount() { return this.filterEditCount; }
+
+	/**
+	 * Increments the {@link #getFilterEditCount()} value by {@code 1}.
+	 * <p>
+	 * This method is to be automatically invoked whenever a modification occurs
+	 * within {@link #getStatFilters()}.
+	 * @since 5.10.0
+	 * @see #getFilterEditCount()
+	 */
+	public final void addFilterEditCount() { this.filterEditCount++; }
 	// ==================================================
 	/**
 	 * Saves the {@link McbsFile} data of this {@link McbsEditorFileTab} to the
@@ -375,55 +397,55 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	{
 		// ==================================================
 		public final @Override Object put(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.put(key, value);
 		}
 		public void putAll(Map<? extends Identifier, ?> m) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			super.putAll(m);
 		}
 		public Object putIfAbsent(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.putIfAbsent(key, value);
 		}
 		// ==================================================
 		public Object computeIfAbsent(Identifier key, Function<? super Identifier, ?> mappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.computeIfAbsent(key, mappingFunction);
 		}
 		public Object computeIfPresent(Identifier key, BiFunction<? super Identifier, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.computeIfPresent(key, remappingFunction);
 		}
 		public Object compute(Identifier key, BiFunction<? super Identifier, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.compute(key, remappingFunction);
 		}
 		// ==================================================
 		public Object remove(Object key) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.remove(key);
 		}
 		public boolean remove(Object key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.remove(key, value);
 		}
 		// ==================================================
 		public boolean replace(Identifier key, Object oldValue, Object newValue) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.replace(key, oldValue, newValue);
 		}
 		public Object replace(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.replace(key, value);
 		}
 		public void replaceAll(BiFunction<? super Identifier, ? super Object, ?> function) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			super.replaceAll(function);
 		}
 		// ==================================================
 		public Object merge(Identifier key, Object value, BiFunction<? super Object, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.merge(key, value, remappingFunction);
 		}
 		// ==================================================

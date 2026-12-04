@@ -14,7 +14,7 @@ import com.thecsdev.commonmc.api.client.gui.misc.TTextureElement;
 import com.thecsdev.commonmc.api.client.gui.panel.TPanelElement;
 import com.thecsdev.commonmc.api.client.gui.widget.TButtonWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.TScrollBarWidget;
-import com.thecsdev.commonmc.api.client.gui.widget.text.TSimpleTextFieldWidget;
+import com.thecsdev.commonmc.api.client.gui.widget.text.TTextFieldWidget;
 import com.thecsdev.commonmc.api.stats.IStatsProvider;
 import com.thecsdev.commonmc.resource.TLanguage;
 import com.thecsdev.commonmc.resource.TSprites;
@@ -77,7 +77,7 @@ public final class McbsSivGoalEditScreen extends AbstractMcbsGoalEditScreen<Mcbs
 
 		//stat type input
 		StatsViewUtils.initGroupLabel(el_panel, BLanguage.gui_screen_editSivGoal_statType());
-		final var in_statType = new TSimpleTextFieldWidget();
+		final var in_statType = new TTextFieldWidget();
 		in_statType.setBounds(el_panel.computeNextYBounds(20, GAP).add(0, 0, -25, 0));
 		in_statType.placeholderProperty().set(Component.literal("minecraft:used"), McbsSivGoalEditScreen.class);
 		in_statType.textProperty().set(goal.getStatType().toString(), McbsSivGoalEditScreen.class);
@@ -116,7 +116,7 @@ public final class McbsSivGoalEditScreen extends AbstractMcbsGoalEditScreen<Mcbs
 
 		//stat subject input
 		StatsViewUtils.initGroupLabel(el_panel, BLanguage.gui_screen_editSivGoal_statSubject());
-		final var in_statSubject = new TSimpleTextFieldWidget();
+		final var in_statSubject = new TTextFieldWidget();
 		in_statSubject.setBounds(el_panel.computeNextYBounds(20, GAP));
 		in_statSubject.placeholderProperty().set(Component.literal("minecraft:air"), McbsSivGoalEditScreen.class);
 		in_statSubject.textProperty().set(goal.getStatSubject().toString(), McbsSivGoalEditScreen.class);
@@ -144,7 +144,7 @@ public final class McbsSivGoalEditScreen extends AbstractMcbsGoalEditScreen<Mcbs
 			el1.textColorProperty().set(0xFFC6C6C6, McbsSivGoalEditScreen.class);
 			el_rangeBody.add(el1);
 
-			final var el2 = new TSimpleTextFieldWidget();
+			final var el2 = new TTextFieldWidget();
 			el2.setBounds(el1.getBounds().endX, bb.y, 50, 20);
 			el2.placeholderProperty().set(Component.literal(Integer.toString(valFrom)), McbsSivGoalEditScreen.class);
 			el2.textProperty().set(Integer.toString(goal.getFromValue()), McbsSivGoalEditScreen.class);
@@ -168,7 +168,7 @@ public final class McbsSivGoalEditScreen extends AbstractMcbsGoalEditScreen<Mcbs
 			el4.textColorProperty().set(0xFFC6C6C6, McbsSivGoalEditScreen.class);
 			el_rangeBody.add(el4);
 
-			final var el5 = new TSimpleTextFieldWidget();
+			final var el5 = new TTextFieldWidget();
 			el5.setBounds(el4.getBounds().endX, bb.y, 50, 20);
 			el5.placeholderProperty().set(Component.literal(Integer.toString(valTo)), McbsSivGoalEditScreen.class);
 			el5.textProperty().set(Integer.toString(goal.getTargetValue()), McbsSivGoalEditScreen.class);
