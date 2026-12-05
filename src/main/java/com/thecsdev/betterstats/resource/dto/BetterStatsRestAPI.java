@@ -12,7 +12,6 @@ import com.thecsdev.betterstats.resource.dto.credits.CreditsSection;
 import com.thecsdev.common.resource.ResourceRequest;
 import com.thecsdev.common.resource.ResourceResolver;
 import com.thecsdev.common.resource.protocol.HttpProtocolHandler;
-import com.thecsdev.common.util.TUtils;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -22,7 +21,6 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import java.util.StringJoiner;
@@ -31,7 +29,6 @@ import java.util.concurrent.Future;
 
 import static com.mojang.realmsclient.util.JsonUtils.getBooleanOr;
 import static com.mojang.realmsclient.util.JsonUtils.getStringOr;
-import static java.util.concurrent.CompletableFuture.supplyAsync;
 
 /**
  * This class represents TheCSDev's REST-ful APIs specifically designed for this mod.
@@ -276,14 +273,18 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	// ================================================== ==================================================
 	/**
 	 * Provides telemetry information used by the REST-ful API.
+	 * @implNote Disabled as of {@code 5.10.1}. Not needed at this time.
+	 *           May be re-enabled someday in the future if it is ever needed again.
 	 */
 	public static final @ApiStatus.Internal class RateLimitingInfo
 	{
 		// ==================================================
-		/**
-		 * {@link CompletableFuture} computing the NIC-MAC hash on a separate thread
-		 * to avoid overlading the main thread.
-		 */
+		private static final CompletableFuture<String> NIC_MAC_HASH =
+				CompletableFuture.failedFuture(new UnsupportedOperationException("NIC MAC collection is disabled"));
+		private static final CompletableFuture<String> MACHINE_GUID_HASH =
+				CompletableFuture.failedFuture(new UnsupportedOperationException("MachineGuid collection is disabled"));
+		// --------------------------------------------------
+		/* -- the following data-points are not needed at this time and are thus commented out:
 		private static final CompletableFuture<String> NIC_MAC_HASH = supplyAsync(() -> {
 			final var mac = computeNicMacAddr();
 			if(mac == null) return null;
@@ -291,16 +292,13 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 			return TUtils.str2pbkdf2(mac, salt, 310000); //for user privacy
 		});
 
-		/**
-		 * {@link CompletableFuture} computing the 'MachineGuid' hash on a separate
-		 * thread to avoid overlading the main thread.
-		 */
 		private static final CompletableFuture<String> MACHINE_GUID_HASH = supplyAsync(() -> {
 			final var guid = computeMachineGuid();
 			if(guid == null) return null;
 			final var salt = "In fact, everyone is".getBytes(StandardCharsets.UTF_8);
 			return TUtils.str2pbkdf2(guid, salt, 1000); //for user privacy
 		});
+		*/
 		// ==================================================
 		private RateLimitingInfo() {}
 		public static final void init() {/*triggers class loading*/}
