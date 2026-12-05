@@ -85,11 +85,11 @@ public class BetterStats
 		//initialize and register features
 		BRegistries.bootstrap();
 		BetterStatsRestAPI.RateLimitingInfo.init();
-		CommandEvent.INIT_COMMANDS.addListener((dispatcher, commandBuildContext, _) -> {
+		CommandEvent.INIT_COMMANDS.addListener((dispatcher, _, _) -> {
 			//do not register if commands are disabled
 			if(!CONFIG.getCanRegisterCommands()) return;
 			//otherwise register commands
-			StatisticsCommand.register(dispatcher, commandBuildContext);
+			StatisticsCommand.register(dispatcher);
 		});
 	}
 	// ==================================================

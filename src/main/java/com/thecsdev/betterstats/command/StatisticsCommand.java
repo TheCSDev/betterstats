@@ -1,26 +1,24 @@
 package com.thecsdev.betterstats.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.thecsdev.betterstats.BetterStats;
 import com.thecsdev.betterstats.mixin.hooks.AccessorStatsCounter;
 import com.thecsdev.betterstats.resource.BLanguage;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.ResourceArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.permissions.Permissions;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.stats.Stat;
 import net.minecraft.stats.StatType;
 import org.jetbrains.annotations.ApiStatus;
@@ -29,9 +27,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.StreamSupport;
 
+import static net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS;
 import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.hasPermission;
 import static net.minecraft.commands.Commands.literal;
 
 /**
@@ -45,22 +44,20 @@ public final class StatisticsCommand
 	/**
 	 * Registers the {@code /statistics} (or {@code /stats}) command.
 	 * @param dispatcher The {@link CommandDispatcher}.
-	 * @param buildContext The {@link CommandBuildContext}.
 	 * @throws NullPointerException If a {@link NotNull} argument is {@code null}.
 	 */
-	public static void register(
-			@NotNull CommandDispatcher<CommandSourceStack> dispatcher,
-			@NotNull CommandBuildContext buildContext) throws NullPointerException
+	public static void register(@NotNull CommandDispatcher<CommandSourceStack> dispatcher)
+			throws NullPointerException
 	{
 		//define the command and its alias
-		final var statistics = literal("statistics").requires(scs -> scs.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-				.then(statistics_edit(buildContext))
+		final var statistics = literal("statistics").requires(hasPermission(LEVEL_GAMEMASTERS))
+				.then(statistics_edit())
 				.then(statistics_clear())
-				.then(statistics_query(buildContext));
-		final var stats = literal("stats").requires(scs -> scs.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-				.then(statistics_edit(buildContext))
+				.then(statistics_query());
+		final var stats = literal("stats").requires(hasPermission(LEVEL_GAMEMASTERS))
+				.then(statistics_edit())
 				.then(statistics_clear())
-				.then(statistics_query(buildContext));
+				.then(statistics_query());
 
 		//register the command to the dispatcher
 		dispatcher.register(statistics);
@@ -69,23 +66,20 @@ public final class StatisticsCommand
 	// ==================================================
 	/**
 	 * Returns an {@link ArgumentBuilder} for the {@code edit} argument.
-	 * @param cbc The {@link CommandBuildContext}.
-	 * @throws NullPointerException If a {@link NotNull} argument is {@code null}.
 	 */
-	private static ArgumentBuilder<CommandSourceStack, ?> statistics_edit(
-			@NotNull CommandBuildContext cbc) throws NullPointerException
+	private static ArgumentBuilder<CommandSourceStack, ?> statistics_edit()
 	{
 		return literal("edit")
 				.then(argument("targets", EntityArgument.players())
-						.then(argument("stat_type", ResourceArgument.resource(cbc, Registries.STAT_TYPE))
-								.then(argument("stat", IdentifierArgument.id()).suggests(SUGGEST_STAT)
+						.then(argument("stat_type", ResourceArgument.resource(Registries.STAT_TYPE))
+								.then(argument("stat", IdentifierArgument.id()).suggests(SUGGEST_STAT.toBrigadier())
 										.then(literal("set")
-												.then(argument("value", IntegerArgumentType.integer(0))
+												.then(argument("value", IntegerArgument.integer(0))
 														.executes(ctx -> execute_edit(ctx, true))
 														)
 												)
 										.then(literal("increase")
-												.then(argument("value", IntegerArgumentType.integer())
+												.then(argument("value", IntegerArgument.integer())
 														.executes(ctx -> execute_edit(ctx, false))
 														)
 												)
@@ -106,16 +100,13 @@ public final class StatisticsCommand
 
 	/**
 	 * Returns an {@link ArgumentBuilder} for the {@code query} argument.
-	 * @param cra The {@link CommandBuildContext}.
-	 * @throws NullPointerException If a {@link NotNull} argument is {@code null}.
 	 */
-	private static ArgumentBuilder<CommandSourceStack, ?> statistics_query(
-			@NotNull CommandBuildContext cra) throws NullPointerException
+	private static ArgumentBuilder<CommandSourceStack, ?> statistics_query()
 	{
 		return literal("query")
 				.then(argument("target", EntityArgument.player())
-						.then(argument("stat_type", ResourceArgument.resource(cra, Registries.STAT_TYPE))
-								.then(argument("stat", IdentifierArgument.id()).suggests(SUGGEST_STAT)
+						.then(argument("stat_type", ResourceArgument.resource(Registries.STAT_TYPE))
+								.then(argument("stat", IdentifierArgument.id()).suggests(SUGGEST_STAT.toBrigadier())
 										.executes(StatisticsCommand::execute_query)
 										)
 								)
@@ -123,11 +114,11 @@ public final class StatisticsCommand
 	}
 	// --------------------------------------------------
 	/**
-	 * {@link SuggestionProvider} instance that suggests {@link Stat} registry entries.<br/>
+	 * {@link ServerOnlyCustomSuggestion} that suggests {@link Stat} registry entries.<br/>
 	 * Credit: <a href="https://github.com/TheCSMods/mc-better-stats/issues/102#issuecomment-2045698948">TCDC Issue #102</a>
 	 * @apiNote The context should define a {@link StatType} with the name "stat_type".
 	 */
-	private static final SuggestionProvider<CommandSourceStack> SUGGEST_STAT = (context, builder) ->
+	private static final ServerOnlyCustomSuggestion SUGGEST_STAT = (_, context, builder) ->
 	{
 		//try to obtain the type of stats we want to be suggesting
 		@Nullable StatType<?> statType = null;
@@ -138,11 +129,10 @@ public final class StatisticsCommand
 		if(statType == null) return IdentifierArgument.id().listSuggestions(context, builder);
 
 		//next up, after obtaining the target stat type, list the suggestions
-		@Nullable Iterable<Identifier> suggestions = statType.getRegistry().registryKeySet()
-				.stream().map(ResourceKey::identifier).toList();
-		return SharedSuggestionProvider.suggest(
-				StreamSupport.stream(suggestions.spliterator(), false).map(Objects::toString),
-				builder);
+		final var suggestions = statType.getRegistry().registryKeySet().stream()
+				.map(ResourceKey::identifier)
+				.map(Identifier::toString);
+		return SuggestionContext.suggest(suggestions, builder);
 	};
 	// ==================================================
 	/**
@@ -162,7 +152,7 @@ public final class StatisticsCommand
 			final var arg_targets = EntityArgument.getPlayers(context, "targets");
 			final var arg_stat_type = (StatType<Object>)ResourceArgument.getResource(context, "stat_type", Registries.STAT_TYPE).value();
 			final var arg_stat = IdentifierArgument.getId(context, "stat");
-			final int arg_value = IntegerArgumentType.getInteger(context, "value");
+			final int arg_value = IntegerArgument.getInteger(context, "value");
 
 			final var stat_object = arg_stat_type.getRegistry().getOptional(arg_stat).orElse(null);
 			Objects.requireNonNull(stat_object, "Registry entry '" + arg_stat + "' does not exist for registry '" + arg_stat_type.getRegistry() + "'.");
