@@ -1,11 +1,6 @@
 package com.thecsdev.betterstats.api.registry;
 
-import com.mojang.serialization.Lifecycle;
 import com.thecsdev.betterstats.BetterStats;
-import com.thecsdev.betterstats.api.mcbs.model.goal.McbsGoal;
-import com.thecsdev.betterstats.api.mcbs.model.goal.McbsGoalType;
-import com.thecsdev.betterstats.api.mcbs.view.goal.McbsGoalGUI;
-import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -16,7 +11,6 @@ import java.util.Objects;
 
 import static com.thecsdev.betterstats.BetterStats.MOD_ID;
 import static net.minecraft.resources.Identifier.fromNamespaceAndPath;
-import static net.minecraft.resources.ResourceKey.createRegistryKey;
 
 /**
  * {@link BetterStats}'s common-sided registries for adding features to the mod.
@@ -34,27 +28,10 @@ public final class BRegistries
 	// ==================================================
 	private BRegistries() {}
 	// ==================================================
-	/**
-	 * {@link Registry} for {@link McbsGoalType}s.<br>
-	 * Allows this mod to be capable of recognizing and serializing {@link McbsGoal}
-	 * instances.
-	 * <p>
-	 * The {@link McbsGoalType} {@link Identifier}s <b>MUST</b> match the
-	 * {@link Identifier}s of corresponding {@link McbsGoalGUI}s.
-	 *
-	 * @see McbsGoalType#getKey()
-	 * @see McbsGoalGUI#getKey()
-	 */
-	public static final Registry<McbsGoalType<?>> GOAL_TYPE;
-	// ==================================================
 	public static final void bootstrap() { /*invokes <clinit>*/ }
 	static
 	{
-		//create registry instances
-		GOAL_TYPE = new MappedRegistry<>(createRegistryKey(id("goal_type")), Lifecycle.stable());
-
-		//register goal types
-		Registry.register(GOAL_TYPE, id("stat_int_value"), McbsGoalType.STAT_INT_VALUE);
+		//nothing here yet...
 	}
 	// ==================================================
 	/**

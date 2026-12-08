@@ -2,12 +2,10 @@ package com.thecsdev.betterstats.mcbs.view.statsview;
 
 import com.mojang.blaze3d.Blaze3D;
 import com.thecsdev.betterstats.BetterStats;
-import com.thecsdev.betterstats.api.mcbs.model.goal.McbsSivGoal;
 import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsView;
 import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsViewUtils;
 import com.thecsdev.betterstats.client.gui.panel.StatsPageChooser;
 import com.thecsdev.betterstats.client.gui.panel.StatsSummaryPanel;
-import com.thecsdev.betterstats.client.gui.screen.McbsSivGoalEditScreen;
 import com.thecsdev.betterstats.resource.BLanguage;
 import com.thecsdev.betterstats.resource.BSprites;
 import com.thecsdev.common.util.annotations.Virtual;
@@ -26,8 +24,6 @@ import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.stats.StatType;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.SpawnEggItem;
 import org.jetbrains.annotations.ApiStatus;
@@ -43,8 +39,6 @@ import java.util.stream.Collectors;
 import static com.thecsdev.betterstats.BetterStats.MOD_ID;
 import static com.thecsdev.commonmc.resource.TComponent.*;
 import static java.util.Comparator.comparing;
-import static net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
-import static net.minecraft.core.registries.BuiltInRegistries.STAT_TYPE;
 import static net.minecraft.network.chat.Component.literal;
 import static net.minecraft.network.chat.Component.translatable;
 import static net.minecraft.resources.Identifier.DEFAULT_NAMESPACE;
@@ -129,7 +123,6 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 
 		//create the context menu builder
 		final var client  = Objects.requireNonNull(widget.getClient(), "Missing 'client' instance");
-		final var tab     = context.getTab();
 		final var builder = new TContextMenu.Builder(client);
 
 		// ---------- inspections
@@ -171,50 +164,6 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 								egg.unwrapKey().orElseThrow().identifier() + " " +
 								egg.value().getDefaultMaxStackSize()
 						));
-		}
-
-		//"Create goal" button
-		if(BetterStats.getConfig().getExperimentsEnabled()) {
-			builder.addContextMenu(
-					gui("container/cartography_table/map").append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_createGoal()),
-					_ ->
-					{
-						//sub-menu for "Create goal"
-						final var ctx_newGoal = new TContextMenu.Builder(client);
-
-						//sub-menu entry for each StatType
-						for(final var statType : STAT_TYPE)
-						{
-							//skip non-Item-related StatType-s
-							if(statType.getRegistry() != ENTITY_TYPE) continue;
-							//noinspection unchecked
-							final var statTypeE = (StatType<EntityType<?>>) statType;
-
-							ctx_newGoal.addButton(
-									IStatsProvider.getStatTypeName(statTypeE),
-									_ ->
-									{
-										//create and add the goal
-										final int val  = stats.getValues().getOrDefault(statTypeE.get(stats.getSubject()), 0);
-										final var goal = new McbsSivGoal(
-												Objects.requireNonNull(STAT_TYPE.getKey(statTypeE)),
-												stats.getSubjectID(),
-												val,
-												val + 64);
-										tab.putGoal(goal);
-
-										//create and open the goal's editing screen
-										final var editScreen = new McbsSivGoalEditScreen(client.gui.screen(), tab, goal);
-										client.gui.setScreen(editScreen.getAsScreen());
-
-										//in the background, switch view to goals
-										tab.setCurrentView(StatsViewGoals.INSTANCE);
-									});
-						}
-
-						//build sub-menu
-						return ctx_newGoal.build();
-					});
 		}
 
 		// ---------- finish

@@ -110,7 +110,7 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 	public final @Override void renderCallback(@NotNull TGuiGraphics pencil) {
 		if(this.lastScreen == null) return;
 		//noinspection UnstableApiUsage
-		this.lastScreen.extractRenderState(pencil.getNative(), pencil.getMouseX(), pencil.getMouseY(), pencil.getDeltaTicks());
+		this.lastScreen.extractRenderState(pencil.getNative());
 		Bounds2i bb = this.getBounds();
 		pencil.fillColor(bb.x, bb.y, bb.width, bb.height, 587202559);
 	}
