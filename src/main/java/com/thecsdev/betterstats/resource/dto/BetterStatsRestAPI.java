@@ -140,38 +140,6 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 			"https://github.com/TheCSDev) 20260321/1.0";
 	// ==================================================
 	/**
-	 * Fetches lifecycle information about TheCSDev's services.<br>
-	 * This information communicates whether those services reached their
-	 * end-of-life.
-	 */
-	@ApiStatus.Internal
-	public static final CompletableFuture<JsonObject> fetchTheCSLifecycleAsync()
-	{
-		//construct the resource request
-		final var lifecycleUri = URI.create("https://thecsdev.github.io/api/lifecycle/v1/index.json1");
-		final var rssReq       = addRestHeaders(new ResourceRequest.Builder(lifecycleUri))
-				.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
-				.build();
-
-		//fetch async
-		return ResourceResolver.fetchAsync(rssReq).thenApply(rssRes ->
-		{
-			//assert that the status code is 200
-			if(rssRes.getStatus() != 200)
-				throw new IllegalStateException(
-						"Failed to fetch lifecycle data - HTTP " + rssRes.getStatus());
-
-			//assert response content-type
-			final var contentType = rssRes.getFirstOrThrow("content-type");
-			if(!contentType.contains("application/json"))
-				throw new IllegalStateException("Invalid 'Content-Type' response | " + contentType);
-
-			//parse and return
-			return new Gson().fromJson(new String(rssRes.getData()), JsonObject.class);
-		});
-	}
-	// --------------------------------------------------
-	/**
 	 * Fetches the REST API data from the endpoint specified in this mod's configuration.
 	 * @return A {@link CompletableFuture} that will complete with the fetched
 	 *         {@link BetterStatsRestAPI} instance.
@@ -203,43 +171,56 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 		//not null requirements
 		Objects.requireNonNull(apiEndpoint);
 
-		//construct the resource request
+		//determine whether TheCSDev's lifecycle data is required
 		final var isTheCSDev = Optional.ofNullable(apiEndpoint.getHost()).orElse("")
 				.toLowerCase(Locale.ROOT).matches("(.*\\.)?thecsdev\\.com");
-		final var rssReq     = addRestHeaders(new ResourceRequest.Builder(apiEndpoint))
-				.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
-				.build();
+		final var eolReq     = isTheCSDev ?
+				TheCSLifecycle.fetchAsync().thenApply(TheCSLifecycle::parse) :
+				CompletableFuture.completedFuture(new TheCSLifecycle());
 
-		//fetch async
-		return ResourceResolver.fetchAsync(rssReq).thenApply(rssRes ->
+		//handle requests
+		return eolReq.thenCompose(lifecycle ->
 		{
-			//assert that the status code is 200
-			if(rssRes.getStatus() != 200)
-				throw new IllegalStateException(
-						"Failed to fetch API - Status code " + rssRes.getStatus());
+			//if past end-of-life, do not contact the api endpoint
+			if(ZonedDateTime.now().isAfter(lifecycle.eol_date()))
+				return CompletableFuture.failedFuture(new IllegalStateException(lifecycle.eol_message()));
 
-			//assert response content-type
-			final var contentType = rssRes.getFirstOrThrow("content-type");
-			if(!contentType.contains("application/json"))
-				throw new IllegalStateException("Invalid 'Content-Type' response | " + contentType);
+			//construct the resource request
+			final var rssReq = addRestHeaders(new ResourceRequest.Builder(apiEndpoint))
+					.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
+					.build();
 
-			//parse json and obtain the api object
-			final var json = new Gson().fromJson(new String(rssRes.getData()), JsonObject.class)
-					.getAsJsonObject("betterstats").getAsJsonObject("v5");
+			//fetch async
+			return ResourceResolver.fetchAsync(rssReq).thenApply(rssRes ->
+			{
+				//assert that the status code is 200
+				if(rssRes.getStatus() != 200)
+					throw new IllegalStateException(
+							"Failed to fetch API - Status code " + rssRes.getStatus());
 
-			//handle end-of-life
-			if(getBooleanOr("eol", json, true)) {
-				final var msg = getStringOr("eol_message", json, "The REST-ful API is unavailable at this time.");
-				throw new UnsupportedOperationException(msg);
-			}
+				//assert response content-type
+				final var contentType = rssRes.getFirstOrThrow("content-type");
+				if(!contentType.contains("application/json"))
+					throw new IllegalStateException("Invalid 'Content-Type' response | " + contentType);
 
-			//return this once done
-			return new BetterStatsRestAPI(
-					ZonedDateTime.now().plusMonths(1),      //TODO - Remove placeholder
-					"This service is no longer available.", //TODO - Remove placeholder
-					apiEndpoint,
-					Objects.requireNonNull(parseUri(json.get("credits_uri")), "Missing 'credits_uri' URI"),
-					Objects.requireNonNull(parseUri(json.get("news_uri")), "Missing 'news_uri' URI"));
+				//parse json and obtain the api object
+				final var json = new Gson().fromJson(new String(rssRes.getData()), JsonObject.class)
+						.getAsJsonObject("betterstats").getAsJsonObject("v5");
+
+				//handle end-of-life
+				if(getBooleanOr("eol", json, true)) {
+					final var msg = getStringOr("eol_message", json, "The REST-ful API is unavailable at this time.");
+					throw new UnsupportedOperationException(msg);
+				}
+
+				//return this once done
+				return new BetterStatsRestAPI(
+						lifecycle.eol_date(),
+						lifecycle.eol_message(),
+						apiEndpoint,
+						Objects.requireNonNull(parseUri(json.get("credits_uri")), "Missing 'credits_uri' URI"),
+						Objects.requireNonNull(parseUri(json.get("news_uri")), "Missing 'news_uri' URI"));
+			});
 		});
 	}
 	// --------------------------------------------------
@@ -317,6 +298,82 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	private static final @Nullable URI parseUri(@Nullable JsonElement json) {
 		if(json == null || json.isJsonNull()) return null;
 		try { return URI.create(json.getAsString()); } catch(Exception e) { return null; }
+	}
+	// ================================================== ================================================== ==================================================
+	//                                     TheCSLifecycle IMPLEMENTATION
+	// ================================================== ================================================== ==================================================
+	/**
+	 * Holds lifecycle informaiton about TheCSDev's services.
+	 * @see <a href="https://thecsdev.github.io/api/lifecycle/v1/README.md">README.md</a>
+	 */
+	@ApiStatus.Internal
+	private final record TheCSLifecycle(@NotNull ZonedDateTime eol_date, @NotNull String eol_message)
+	{
+		// ==================================================
+		public static final URI ENDPOINT = URI.create("https://thecsdev.github.io/api/lifecycle/v1/index.json");
+		// ==================================================
+		public TheCSLifecycle() {
+			this(ZonedDateTime.now().plusMonths(1), "Session expired. Please restart the program.");
+		}
+		public TheCSLifecycle {
+			Objects.requireNonNull(eol_date);
+			Objects.requireNonNull(eol_message);
+		}
+		// ==================================================
+		/**
+		 * Fetches lifecycle information about TheCSDev's services.<br>
+		 * This information communicates whether those services reached their
+		 * end-of-life.
+		 */
+		@ApiStatus.Internal
+		public static final CompletableFuture<JsonObject> fetchAsync()
+		{
+			//construct the resource request
+			final var rssReq = addRestHeaders(new ResourceRequest.Builder(ENDPOINT))
+					.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
+					.build();
+
+			//fetch async
+			return ResourceResolver.fetchAsync(rssReq).thenApply(rssRes ->
+			{
+				//assert that the status code is 200
+				if(rssRes.getStatus() != 200)
+					throw new IllegalStateException(
+							"Failed to fetch lifecycle data - HTTP " + rssRes.getStatus());
+
+				//assert response content-type
+				final var contentType = rssRes.getFirstOrThrow("content-type");
+				if(!contentType.contains("application/json"))
+					throw new IllegalStateException("Invalid 'Content-Type' response | " + contentType);
+
+				//parse and return
+				return new Gson().fromJson(new String(rssRes.getData()), JsonObject.class);
+			});
+		}
+		// ==================================================
+		/**
+		 * Parses {@link TheCSLifecycle} data obtained from the {@link ENDPOINT}.
+		 * @param json The input JSON data.
+		 * @see #ENDPOINT
+		 */
+		public static final TheCSLifecycle parse(@Nullable JsonObject json)
+		{
+			//obtain
+			final var eol_date    = (json == null) ? null : json.get("eol.date");
+			final var eol_message = (json == null) ? null : json.get("eol.message");
+
+			//validate json element types
+			if(eol_date == null || !eol_date.isJsonPrimitive() || !eol_date.getAsJsonPrimitive().isString())
+				throw new IllegalStateException("Missing or invalid 'eol.date' lifecycle value");
+			if(eol_message == null || !eol_message.isJsonPrimitive() || !eol_message.getAsJsonPrimitive().isString())
+				throw new IllegalStateException("Missing or invalid 'eol.message' lifecycle value");
+
+			//construct
+			return new TheCSLifecycle(
+					ZonedDateTime.parse(eol_date.getAsString()),
+					eol_message.getAsString());
+		}
+		// ==================================================
 	}
 	// ================================================== ================================================== ==================================================
 }
