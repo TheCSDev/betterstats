@@ -36,22 +36,19 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	// ================================================== ==================================================
 	//                                 BetterStatsRestAPI IMPLEMENTATION
 	// ================================================== ==================================================
-	private final @NotNull ZonedDateTime eol_date;
-	private final @NotNull String        eol_message;
+	private final @NotNull TheCSLifecycle lifecycle;
 	// --------------------------------------------------
-	private final @NotNull URI           endpoint_uri;
-	private final @NotNull URI           credits_uri;
-	private final @NotNull URI           news_uri;
+	private final @NotNull URI endpoint_uri;
+	private final @NotNull URI credits_uri;
+	private final @NotNull URI news_uri;
 	// ==================================================
 	private BetterStatsRestAPI(
-			@NotNull ZonedDateTime eol_date,
-			@NotNull String eol_message,
+			@NotNull TheCSLifecycle lifecycle,
 			@NotNull URI endpoint_uri,
 			@NotNull URI credits_uri,
 			@NotNull URI news_uri) throws NullPointerException
 	{
-		this.eol_date     = Objects.requireNonNull(eol_date);
-		this.eol_message  = Objects.requireNonNull(eol_message);
+		this.lifecycle    = Objects.requireNonNull(lifecycle);
 		this.endpoint_uri = Objects.requireNonNull(endpoint_uri);
 		this.credits_uri  = endpoint_uri.resolve(Objects.requireNonNull(credits_uri));
 		this.news_uri     = endpoint_uri.resolve(Objects.requireNonNull(news_uri));
@@ -72,17 +69,10 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	}
 	// ==================================================
 	/**
-	 * Returns the timestamp after which services are no longer available.
-	 * @see #getEolMessage()
+	 * Returns the {@link TheCSLifecycle} instance for this
+	 * {@link BetterStatsRestAPI} instance.
 	 */
-	public final @NotNull ZonedDateTime getEolDate() { return this.eol_date; }
-
-	/**
-	 * Returns the textual message that a user of said services should read
-	 * after the end-of-life date is reached.
-	 * @see #getEolDate()
-	 */
-	public final @NotNull String getEolMessage() { return this.eol_message; }
+	private final @NotNull TheCSLifecycle getLifecycle() { return this.lifecycle; }
 	// --------------------------------------------------
 	/**
 	 * Returns the {@link URI} of the RESTful API endpoint used to fetch this
@@ -106,8 +96,8 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	 *         {@link CreditsSection} instances.
 	 */
 	public final CompletableFuture<List<CreditsSection>> fetchCreditsAsync() {
-		return ZonedDateTime.now().isAfter(getEolDate()) ?
-				CompletableFuture.failedFuture(new IllegalStateException(getEolMessage())) :
+		return ZonedDateTime.now().isAfter(getLifecycle().eol_date()) ?
+				CompletableFuture.failedFuture(new IllegalStateException(getLifecycle().eol_message())) :
 				fetchCreditsAsync(getCreditsURI());
 	}
 
@@ -117,8 +107,8 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	 *         {@link CreditsSection} {@link CreditsSection} instances.
 	 */
 	public final CompletableFuture<List<CreditsSection>> fetchNewsAsync() {
-		return ZonedDateTime.now().isAfter(getEolDate()) ?
-			CompletableFuture.failedFuture(new IllegalStateException(getEolMessage())) :
+		return ZonedDateTime.now().isAfter(getLifecycle().eol_date()) ?
+			CompletableFuture.failedFuture(new IllegalStateException(getLifecycle().eol_message())) :
 			fetchCreditsAsync(getNewsURI());
 	}
 	// ================================================== ==================================================
@@ -215,8 +205,7 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 
 				//return this once done
 				return new BetterStatsRestAPI(
-						lifecycle.eol_date(),
-						lifecycle.eol_message(),
+						lifecycle,
 						apiEndpoint,
 						Objects.requireNonNull(parseUri(json.get("credits_uri")), "Missing 'credits_uri' URI"),
 						Objects.requireNonNull(parseUri(json.get("news_uri")), "Missing 'news_uri' URI"));
@@ -354,9 +343,11 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 		/**
 		 * Parses {@link TheCSLifecycle} data obtained from the {@link ENDPOINT}.
 		 * @param json The input JSON data.
+		 * @throws RuntimeException If the parsing process fails.
 		 * @see #ENDPOINT
 		 */
 		public static final TheCSLifecycle parse(@Nullable JsonObject json)
+				throws RuntimeException
 		{
 			//obtain
 			final var eol_date    = (json == null) ? null : json.get("eol.date");
@@ -364,9 +355,9 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 
 			//validate json element types
 			if(eol_date == null || !eol_date.isJsonPrimitive() || !eol_date.getAsJsonPrimitive().isString())
-				throw new IllegalStateException("Missing or invalid 'eol.date' lifecycle value");
+				throw new IllegalArgumentException("Missing or invalid 'eol.date' lifecycle value");
 			if(eol_message == null || !eol_message.isJsonPrimitive() || !eol_message.getAsJsonPrimitive().isString())
-				throw new IllegalStateException("Missing or invalid 'eol.message' lifecycle value");
+				throw new IllegalArgumentException("Missing or invalid 'eol.message' lifecycle value");
 
 			//construct
 			return new TheCSLifecycle(
