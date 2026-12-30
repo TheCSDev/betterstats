@@ -4,9 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
-import com.sun.jna.Platform;
-import com.sun.jna.platform.win32.Advapi32Util;
-import com.sun.jna.platform.win32.WinReg;
 import com.thecsdev.betterstats.BetterStats;
 import com.thecsdev.betterstats.resource.dto.credits.CreditsSection;
 import com.thecsdev.common.resource.ResourceRequest;
@@ -17,13 +14,10 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.net.DatagramSocket;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
 import java.net.URI;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.util.StringJoiner;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 
@@ -40,15 +34,22 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	// ================================================== ==================================================
 	//                                 BetterStatsRestAPI IMPLEMENTATION
 	// ================================================== ==================================================
-	private final @NotNull URI endpoint_uri;
-	private final @NotNull URI credits_uri;
-	private final @NotNull URI news_uri;
+	private final @NotNull ZonedDateTime eol_date;
+	private final @NotNull String        eol_message;
+	// --------------------------------------------------
+	private final @NotNull URI           endpoint_uri;
+	private final @NotNull URI           credits_uri;
+	private final @NotNull URI           news_uri;
 	// ==================================================
 	private BetterStatsRestAPI(
+			@NotNull ZonedDateTime eol_date,
+			@NotNull String eol_message,
 			@NotNull URI endpoint_uri,
 			@NotNull URI credits_uri,
 			@NotNull URI news_uri) throws NullPointerException
 	{
+		this.eol_date     = Objects.requireNonNull(eol_date);
+		this.eol_message  = Objects.requireNonNull(eol_message);
 		this.endpoint_uri = Objects.requireNonNull(endpoint_uri);
 		this.credits_uri  = endpoint_uri.resolve(Objects.requireNonNull(credits_uri));
 		this.news_uri     = endpoint_uri.resolve(Objects.requireNonNull(news_uri));
@@ -68,6 +69,19 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 				&& this.news_uri.equals(other.news_uri);
 	}
 	// ==================================================
+	/**
+	 * Returns the timestamp after which services are no longer available.
+	 * @see #getEolMessage()
+	 */
+	public final @NotNull ZonedDateTime getEolDate() { return this.eol_date; }
+
+	/**
+	 * Returns the textual message that a user of said services should read
+	 * after the end-of-life date is reached.
+	 * @see #getEolDate()
+	 */
+	public final @NotNull String getEolMessage() { return this.eol_message; }
+	// --------------------------------------------------
 	/**
 	 * Returns the {@link URI} of the RESTful API endpoint used to fetch this
 	 * {@link BetterStatsRestAPI}.
@@ -90,7 +104,9 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	 *         {@link CreditsSection} instances.
 	 */
 	public final CompletableFuture<List<CreditsSection>> fetchCreditsAsync() {
-		return fetchCreditsAsync(this.credits_uri);
+		return ZonedDateTime.now().isAfter(getEolDate()) ?
+				CompletableFuture.failedFuture(new IllegalStateException(getEolMessage())) :
+				fetchCreditsAsync(getCreditsURI());
 	}
 
 	/**
@@ -99,7 +115,9 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	 *         {@link CreditsSection} {@link CreditsSection} instances.
 	 */
 	public final CompletableFuture<List<CreditsSection>> fetchNewsAsync() {
-		return fetchCreditsAsync(this.news_uri);
+		return ZonedDateTime.now().isAfter(getEolDate()) ?
+			CompletableFuture.failedFuture(new IllegalStateException(getEolMessage())) :
+			fetchCreditsAsync(getNewsURI());
 	}
 
 	/**
@@ -172,9 +190,11 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 	{
 		//obtain the currently configured api-endpoint uri
 		final var apiEndpoint = BetterStats.getConfig().getApiEndpoint();
+
 		//if there's an existing main instance whose api-endpoint is outdated, update it
 		if(INSTANCE == null || (INSTANCE.state() == Future.State.SUCCESS && !INSTANCE.resultNow().getEndpointURI().equals(apiEndpoint)))
 			return (INSTANCE = fetchAsync(apiEndpoint));
+
 		//return the main instance
 		return INSTANCE;
 	}
@@ -223,6 +243,8 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 
 			//return this once done
 			return new BetterStatsRestAPI(
+					ZonedDateTime.now().plusMonths(1),      //TODO - Remove placeholder
+					"This service is no longer available.", //TODO - Remove placeholder
 					apiEndpoint,
 					Objects.requireNonNull(parseUri(json.get("credits_uri")), "Missing 'credits_uri' URI"),
 					Objects.requireNonNull(parseUri(json.get("news_uri")), "Missing 'news_uri' URI"));
@@ -246,14 +268,6 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 		//critically necessary header values
 		builder.add("user-agent", USER_AGENT);
 
-		//telemetry data for security and rate-limit/ban enforcement
-		//(refusal of service may take place if these are absent)
-		//(hashed to protect user's privacy)
-		if(RateLimitingInfo.getNicMacHash() instanceof String nicMacHash)
-			builder.add("x-betterstats-device-mac", nicMacHash);
-		if(RateLimitingInfo.getMachineGuidHash() instanceof String machineGuidHash)
-			builder.add("x-betterstats-device-guid", machineGuidHash);
-
 		//return the builder
 		return builder;
 	}
@@ -268,103 +282,5 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 		if(json == null || json.isJsonNull()) return null;
 		try { return URI.create(json.getAsString()); } catch(Exception e) { return null; }
 	}
-	// ================================================== ==================================================
-	//                                   RateLimitingInfo IMPLEMENTATION
-	// ================================================== ==================================================
-	/**
-	 * Provides telemetry information used by the REST-ful API.
-	 * @implNote Disabled as of {@code 5.10.1}. Not needed at this time.
-	 *           May be re-enabled someday in the future if it is ever needed again.
-	 */
-	public static final @ApiStatus.Internal class RateLimitingInfo
-	{
-		// ==================================================
-		private static final CompletableFuture<String> NIC_MAC_HASH =
-				CompletableFuture.failedFuture(new UnsupportedOperationException("NIC MAC collection is disabled"));
-		private static final CompletableFuture<String> MACHINE_GUID_HASH =
-				CompletableFuture.failedFuture(new UnsupportedOperationException("MachineGuid collection is disabled"));
-		// --------------------------------------------------
-		/* -- the following data-points are not needed at this time and are thus commented out:
-		private static final CompletableFuture<String> NIC_MAC_HASH = supplyAsync(() -> {
-			final var mac = computeNicMacAddr();
-			if(mac == null) return null;
-			final var salt = "You are awesome".getBytes(StandardCharsets.UTF_8);
-			return TUtils.str2pbkdf2(mac, salt, 310000); //for user privacy
-		});
-
-		private static final CompletableFuture<String> MACHINE_GUID_HASH = supplyAsync(() -> {
-			final var guid = computeMachineGuid();
-			if(guid == null) return null;
-			final var salt = "In fact, everyone is".getBytes(StandardCharsets.UTF_8);
-			return TUtils.str2pbkdf2(guid, salt, 1000); //for user privacy
-		});
-		*/
-		// ==================================================
-		private RateLimitingInfo() {}
-		public static final void init() {/*triggers class loading*/}
-		// ==================================================
-		/**
-		 * Returns the network-interface-card's MAC address, or {@code null}
-		 * if it could not be obtained.
-		 */
-		public static final @Nullable String getNicMacHash() {
-			if(NIC_MAC_HASH.state() == Future.State.SUCCESS)
-				return NIC_MAC_HASH.resultNow();
-			return null;
-		}
-
-		/**
-		 * Returns the 'MachineGuid' from the Windows Registry, or {@code null}
-		 * if the OS is not 'Windows' or it could not be obtained.
-		 */
-		public static final @Nullable String getMachineGuidHash() {
-			if(MACHINE_GUID_HASH.state() == Future.State.SUCCESS)
-				return MACHINE_GUID_HASH.resultNow();
-			return null;
-		}
-		// ==================================================
-		/**
-		 * Computes the network-interface-card's MAC address and returns it,
-		 * or {@code null} if the attempt fails.
-		 */
-		private static final @Nullable String computeNicMacAddr()
-		{
-			try(final var socket = new DatagramSocket())
-			{
-				//obtain the network interface
-				socket.connect(InetAddress.getByName("1.1.1.1"), 53);
-				final var netInt = NetworkInterface.getByInetAddress(socket.getLocalAddress());
-
-				//obtain the hardware address
-				byte[] mac;
-				if (netInt == null || (mac = netInt.getHardwareAddress()) == null)
-					return null;
-
-				//convert the hardware address to hexadecimal
-				final var sj = new StringJoiner(":");
-				for (final byte b : mac) sj.add(String.format("%02X", b));
-				return sj.toString();
-			}
-			catch (Exception e) { return null; }
-		}
-
-		/**
-		 * Obtains and returns the 'MachineGuid' from the Windows Registry.
-		 * On other operating systems, returns {@code null}.
-		 */
-		private static final @Nullable String computeMachineGuid() throws RuntimeException
-		{
-			//'Windows Registry' is not available on non-windows devices
-			if(!Platform.isWindows()) return null;
-			//obtain the machine-id from the registry
-			try {
-				return Advapi32Util.registryGetStringValue(
-						WinReg.HKEY_LOCAL_MACHINE,
-						"SOFTWARE\\Microsoft\\Cryptography",
-						"MachineGuid");
-			} catch (Throwable exc) { return null; }
-		}
-		// ==================================================
-	}
-	// ================================================== ==================================================
+	// ================================================== ================================================== ==================================================
 }
