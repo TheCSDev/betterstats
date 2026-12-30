@@ -17,7 +17,9 @@ import org.jetbrains.annotations.Nullable;
 import java.net.URI;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 
@@ -119,50 +121,6 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 			CompletableFuture.failedFuture(new IllegalStateException(getEolMessage())) :
 			fetchCreditsAsync(getNewsURI());
 	}
-
-	/**
-	 * Fetches the built-in "Credits" data from the classpath resource.
-	 * @return A {@link CompletableFuture} that will complete with the fetched
-	 *         {@link CreditsSection} instances.
-	 */
-	public static final CompletableFuture<List<CreditsSection>> fetchBuiltInCreditsAsync() {
-		return fetchCreditsAsync(URI.create("classpath:/betterstats.credits.json"));
-	}
-	// --------------------------------------------------
-	/**
-	 * Fetches the "Credits" data from the specified {@link URI}.
-	 * @param creditsUri The {@link URI} to fetch the "Credits" data from.
-	 * @return A {@link CompletableFuture} that will complete with the fetched
-	 *         {@link CreditsSection} instances.
-	 * @throws NullPointerException If the argument is {@code null}.
-	 */
-	public static final CompletableFuture<List<CreditsSection>> fetchCreditsAsync(@NotNull URI creditsUri)
-	{
-		//construct the resource request
-		final var rssReq = addRestHeaders(new ResourceRequest.Builder(creditsUri))
-				.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
-				.build();
-
-		//fetch async
-		return ResourceResolver.fetchAsync(rssReq).thenApply(rssRes ->
-		{
-			//assert that the status code is 200
-			if(rssRes.getStatus() != 200)
-				throw new IllegalStateException(
-						"Failed to fetch credits - HTTP " + rssRes.getStatus());
-
-			//assert response content-type
-			final var contentType = rssRes.getFirst("content-type", "application/json");
-			if(!contentType.contains("application/json"))
-				throw new IllegalStateException("Invalid 'Content-Type' response | " + contentType);
-
-			//parse json and credits
-			final var json = new Gson().fromJson(new String(rssRes.getData()), JsonObject.class);
-			return CreditsSection.CODEC.listOf()
-					.decode(JsonOps.INSTANCE, json.get("sections"))
-					.getOrThrow().getFirst();
-		});
-	}
 	// ================================================== ==================================================
 	//                                 'Static utilities' IMPLEMENTATION
 	// ================================================== ==================================================
@@ -181,6 +139,38 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 			"https://curseforge.com/projects/667464) TheCSDev/1.0 (https://thecsdev.com/; " +
 			"https://github.com/TheCSDev) 20260321/1.0";
 	// ==================================================
+	/**
+	 * Fetches lifecycle information about TheCSDev's services.<br>
+	 * This information communicates whether those services reached their
+	 * end-of-life.
+	 */
+	@ApiStatus.Internal
+	public static final CompletableFuture<JsonObject> fetchTheCSLifecycleAsync()
+	{
+		//construct the resource request
+		final var lifecycleUri = URI.create("https://thecsdev.github.io/api/lifecycle/v1/index.json1");
+		final var rssReq       = addRestHeaders(new ResourceRequest.Builder(lifecycleUri))
+				.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
+				.build();
+
+		//fetch async
+		return ResourceResolver.fetchAsync(rssReq).thenApply(rssRes ->
+		{
+			//assert that the status code is 200
+			if(rssRes.getStatus() != 200)
+				throw new IllegalStateException(
+						"Failed to fetch lifecycle data - HTTP " + rssRes.getStatus());
+
+			//assert response content-type
+			final var contentType = rssRes.getFirstOrThrow("content-type");
+			if(!contentType.contains("application/json"))
+				throw new IllegalStateException("Invalid 'Content-Type' response | " + contentType);
+
+			//parse and return
+			return new Gson().fromJson(new String(rssRes.getData()), JsonObject.class);
+		});
+	}
+	// --------------------------------------------------
 	/**
 	 * Fetches the REST API data from the endpoint specified in this mod's configuration.
 	 * @return A {@link CompletableFuture} that will complete with the fetched
@@ -214,7 +204,9 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 		Objects.requireNonNull(apiEndpoint);
 
 		//construct the resource request
-		final var rssReq = addRestHeaders(new ResourceRequest.Builder(apiEndpoint))
+		final var isTheCSDev = Optional.ofNullable(apiEndpoint.getHost()).orElse("")
+				.toLowerCase(Locale.ROOT).matches("(.*\\.)?thecsdev\\.com");
+		final var rssReq     = addRestHeaders(new ResourceRequest.Builder(apiEndpoint))
 				.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
 				.build();
 
@@ -251,6 +243,50 @@ public final @ApiStatus.Internal class BetterStatsRestAPI
 		});
 	}
 	// --------------------------------------------------
+	/**
+	 * Fetches the built-in "Credits" data from the classpath resource.
+	 * @return A {@link CompletableFuture} that will complete with the fetched
+	 *         {@link CreditsSection} instances.
+	 */
+	public static final CompletableFuture<List<CreditsSection>> fetchBuiltInCreditsAsync() {
+		return fetchCreditsAsync(URI.create("classpath:/betterstats.credits.json"));
+	}
+
+	/**
+	 * Fetches the "Credits" data from the specified {@link URI}.
+	 * @param creditsUri The {@link URI} to fetch the "Credits" data from.
+	 * @return A {@link CompletableFuture} that will complete with the fetched
+	 *         {@link CreditsSection} instances.
+	 * @throws NullPointerException If the argument is {@code null}.
+	 */
+	public static final CompletableFuture<List<CreditsSection>> fetchCreditsAsync(@NotNull URI creditsUri)
+	{
+		//construct the resource request
+		final var rssReq = addRestHeaders(new ResourceRequest.Builder(creditsUri))
+				.add(HttpProtocolHandler.HEADER_HTTP_METHOD, "GET")
+				.build();
+
+		//fetch async
+		return ResourceResolver.fetchAsync(rssReq).thenApply(rssRes ->
+		{
+			//assert that the status code is 200
+			if(rssRes.getStatus() != 200)
+				throw new IllegalStateException(
+						"Failed to fetch credits - HTTP " + rssRes.getStatus());
+
+			//assert response content-type
+			final var contentType = rssRes.getFirst("content-type", "application/json");
+			if(!contentType.contains("application/json"))
+				throw new IllegalStateException("Invalid 'Content-Type' response | " + contentType);
+
+			//parse json and credits
+			final var json = new Gson().fromJson(new String(rssRes.getData()), JsonObject.class);
+			return CreditsSection.CODEC.listOf()
+					.decode(JsonOps.INSTANCE, json.get("sections"))
+					.getOrThrow().getFirst();
+		});
+	}
+	// ==================================================
 	/**
 	 * Adds necessary headers to the specified {@link ResourceRequest.Builder}.
 	 * @param builder The builder to add headers to.
