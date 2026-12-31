@@ -1,6 +1,5 @@
 package com.thecsdev.betterstats.mcbs.view.menubar;
 
-import com.mojang.blaze3d.Blaze3D;
 import com.thecsdev.betterstats.BetterStats;
 import com.thecsdev.betterstats.api.mcbs.controller.McbsEditor;
 import com.thecsdev.betterstats.api.mcbs.view.menubar.MenubarItem;
@@ -13,10 +12,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
-import java.net.URI;
 import java.util.Objects;
 
 import static com.thecsdev.commonmc.resource.TComponent.*;
@@ -71,16 +70,14 @@ public final class MenubarItemAbout extends MenubarItem
 	 * @param uri The URI to show.
 	 * @param isTrusted Whether the URI is trusted.
 	 * @throws NullPointerException If the argument is {@code null}.
-	 * @throws IllegalArgumentException If the URI string is not a valid {@link URI}.
 	 */
 	@ApiStatus.Internal
 	@SuppressWarnings("SameParameterValue")
 	public static final void showUriScreen(@NotNull String uri, boolean isTrusted)
-			throws NullPointerException, IllegalArgumentException
+			throws NullPointerException
 	{
 		//argument validity assertion
 		Objects.requireNonNull(uri);
-		final var toUri = URI.create(uri);
 
 		//obtain client variables stuff
 		final var client     = Objects.requireNonNull(Minecraft.getInstance());
@@ -88,9 +85,9 @@ public final class MenubarItemAbout extends MenubarItem
 
 		//create and set the confirmation screen
 		final var screen     = new ConfirmLinkScreen(accepted -> {
-			if(accepted) Blaze3D.openUri(toUri);
+			if(accepted) Util.getPlatform().openUri(uri);
 			client.gui.setScreen(lastScreen);
-		}, toUri, isTrusted);
+		}, uri, isTrusted);
 		client.gui.setScreen(screen);
 	}
 	// ==================================================
