@@ -36,11 +36,6 @@ public final class BSprites
 	public static final Identifier gui_editor_tab_statsFile_statsBackground() { return fromNamespaceAndPath(MOD_ID, "editor/tab/stats_file/stats_background"); }
 	public static final Identifier gui_editor_tab_statsFile_statsForeground() { return fromNamespaceAndPath(MOD_ID, "editor/tab/stats_file/stats_foreground"); }
 	// --------------------------------------------------
-	public static final Identifier gui_editor_goal_listedGoalBg() { return fromNamespaceAndPath(MOD_ID, "editor/goal/listed-goal_bg"); }
-	public static final Identifier gui_editor_goal_listedGoalBgDone() { return fromNamespaceAndPath(MOD_ID, "editor/goal/listed-goal_bg-done"); }
-	public static final Identifier gui_editor_goal_listedGoalIconBg() { return fromNamespaceAndPath(MOD_ID, "editor/goal/listed-goal_icon-bg"); }
-	public static final Identifier gui_editor_goal_listedGoalPBarBg() { return fromNamespaceAndPath(MOD_ID, "editor/goal/listed-goal_pbar-bg"); }
-	// --------------------------------------------------
 	public static final Identifier gui_icon_close() { return fromNamespaceAndPath(MOD_ID, "icon/close"); }
 	public static final Identifier gui_icon_settings() { return fromNamespaceAndPath(MOD_ID, "icon/settings"); }
 	public static final Identifier gui_icon_heart() { return fromNamespaceAndPath(MOD_ID, "icon/heart"); }
