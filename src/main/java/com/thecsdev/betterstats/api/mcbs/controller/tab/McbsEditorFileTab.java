@@ -6,12 +6,12 @@ import com.mojang.serialization.JsonOps;
 import com.thecsdev.betterstats.api.mcbs.controller.McbsEditor;
 import com.thecsdev.betterstats.api.mcbs.model.McbsFile;
 import com.thecsdev.betterstats.api.mcbs.model.McbsStats;
-import com.thecsdev.betterstats.api.mcbs.model.goal.McbsGoal;
 import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsView;
 import com.thecsdev.betterstats.resource.BLanguage;
 import com.thecsdev.commonmc.api.client.stats.LocalPlayerStatsProvider;
 import com.thecsdev.commonmc.api.stats.IStatsProvider;
 import io.netty.util.internal.UnstableApi;
+import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -28,12 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Collections;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -59,17 +54,17 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	@ApiStatus.Internal
 	public static final McbsEditorFileTab LOCALPLAYER = new McbsEditorFileTab(new McbsFile());
 	// ==================================================
-	private final @NotNull  McbsFile                  mcbsFile;
+	private final @NotNull  McbsFile          mcbsFile;
 	// --------------------------------------------------
-	private final @NotNull  ReadOnlyStats             _roStats;
-	private final @NotNull  Map<Identifier, McbsGoal> _roGoals;
-	private final @NotNull  StatsView.Filters         _statFilters = new Filters();
-	private       @Nullable Path                      _lastSaveFile;
+	private final @NotNull  ReadOnlyStats     _roStats;
+	private final @NotNull  StatsView.Filters _statFilters = new Filters();
+	private       @Nullable Path              _lastSaveFile;
+	// --------------------------------------------------
+	private                 long              filterEditCount = Long.MIN_VALUE;
 	// ==================================================
 	public McbsEditorFileTab(@NotNull McbsFile mcbsFile) throws NullPointerException {
 		this.mcbsFile = Objects.requireNonNull(mcbsFile);
 		this._roStats = new ReadOnlyStats(mcbsFile.getStats());
-		this._roGoals = Collections.unmodifiableMap(mcbsFile.getGoals());
 	}
 	public McbsEditorFileTab(@NotNull Path path) throws NullPointerException, IOException {
 		this(new McbsFile());
@@ -86,10 +81,19 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	// ==================================================
 	public final @Override @NotNull Component getDisplayName()
 	{
-		if(this == LOCALPLAYER)
-			return head("Steve").append(" ").append(BLanguage.gui_menubar_view_localPlayerStats());
+		//display name for local player's statistics
+		if(this == LOCALPLAYER) {
+			final var playerName = Optional.ofNullable(Minecraft.getInstance().player)
+					.map(p -> p.nameAndId().name())
+					.orElse("Steve");
+			return head(playerName).append(" ").append(BLanguage.gui_menubar_view_localPlayerStats());
+		}
+
+		//display name for statistics from a saved file
 		else if(this._lastSaveFile != null)
 			return head("Steve").append(" ").append(literal(this._lastSaveFile.getFileName().toString()));
+
+			//display name for an anonymous instance of statistics
 		else
 			return head("Steve").append(" ").append(literal(getClass().getSimpleName() + "@" + hashCode()));
 	}
@@ -114,16 +118,6 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	 * will {@code throw}!
 	 */
 	public final @NotNull IStatsProvider getStats() { return this._roStats; }
-
-	/**
-	 * Returns a {@link Map} view of the {@link McbsGoal} instances this
-	 * {@link McbsEditorFileTab} is managing.
-	 * <p>
-	 * <b><u>Important API note:</u></b><br>
-	 * Intended to be <b>read-only</b>! Attempts to modify the map (e.g.
-	 * adding/removing goals) will {@code throw}!
-	 */
-	public final @NotNull Map<Identifier, McbsGoal> getGoals() { return this._roGoals; }
 	// ==================================================
 	/**
 	 * Returns the {@link StatsView} instance that is currently selected for
@@ -151,63 +145,26 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	 * stats are to be shown on screen.
 	 */
 	public final @NotNull StatsView.Filters getStatFilters() { return this._statFilters; }
-	// --------------------------------------------------
+	// ==================================================
 	/**
-	 * Puts an {@link McbsGoal} into {@link McbsFile#getGoals()}.
-	 * @param goal The {@link McbsGoal} to add.
-	 * @throws NullPointerException If the argument is {@code null}.
+	 * Returns the total number of edits to {@code Filters} made via
+	 * {@link #getStatFilters()}. This value increments each time a change occurs.
+	 * <p>
+	 * This can be used to track filter changes and determine if this tab's filters
+	 * have been modified since they were last checked.
+	 * @since 5.10.0
 	 */
-	public final void putGoal(@NotNull McbsGoal goal) throws NullPointerException
-	{
-		//do nothing if goal is already added
-		final var goals = this.mcbsFile.getGoals();
-		if(goals.containsValue(Objects.requireNonNull(goal))) return;
-		//construct default id based on current time
-		final var id = Identifier.withDefaultNamespace("generated/" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmssSSS_n")));
-		//put goal and increment edit count
-		putGoal(id, goal);
-	}
+	public final long getFilterEditCount() { return this.filterEditCount; }
 
 	/**
-	 * Puts an {@link McbsGoal} into {@link McbsFile#getGoals()} with a specific
-	 * {@link Identifier} key.
-	 * @param id The {@link Identifier} key to associate with the goal.
-	 * @param goal The {@link McbsGoal} to add.
-	 * @throws NullPointerException If an argument is {@code null}.
+	 * Increments the {@link #getFilterEditCount()} value by {@code 1}.
+	 * <p>
+	 * This method is to be automatically invoked whenever a modification occurs
+	 * within {@link #getStatFilters()}.
+	 * @since 5.10.0
+	 * @see #getFilterEditCount()
 	 */
-	public final void putGoal(@NotNull Identifier id, @NotNull McbsGoal goal)
-			throws NullPointerException {
-		final var goals = this.mcbsFile.getGoals();
-		goals.put(id, Objects.requireNonNull(goal));
-		addEditCount();
-	}
-
-	/**
-	 * Removes an {@link McbsGoal} from the {@link McbsFile}.
-	 * @param goal The {@link McbsGoal} to remove.
-	 * @return {@code true} if the goal was removed, or {@code false} if the
-	 *         {@link McbsFile} did not contain the specified goal.
-	 * @throws NullPointerException If the argument is {@code null}.
-	 */
-	public final boolean removeGoal(@NotNull McbsGoal goal) throws NullPointerException {
-		Objects.requireNonNull(goal);
-		try { return this.mcbsFile.getGoals().values().remove(goal); }
-		finally { addEditCount(); }
-	}
-
-	/**
-	 * Removes an {@link McbsGoal} from the {@link McbsFile}.
-	 * @param id The {@link Identifier} key of the {@link McbsGoal} to remove.
-	 * @return {@code true} if the goal was removed, or {@code false} if the
-	 *         {@link McbsFile} did not contain a goal with the specified id.
-	 * @throws NullPointerException If the argument is {@code null}.
-	 */
-	@SuppressWarnings("RedundantCollectionOperation") //sometimes, IDE is stupid
-	public final boolean removeGoal(@NotNull Identifier id) throws NullPointerException {
-		Objects.requireNonNull(id);
-		try { return this.mcbsFile.getGoals().keySet().remove(id); }
-		finally { addEditCount(); }
-	}
+	public final void addFilterEditCount() { this.filterEditCount++; }
 	// ==================================================
 	/**
 	 * Saves the {@link McbsFile} data of this {@link McbsEditorFileTab} to the
@@ -368,55 +325,55 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	{
 		// ==================================================
 		public final @Override Object put(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.put(key, value);
 		}
 		public void putAll(Map<? extends Identifier, ?> m) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			super.putAll(m);
 		}
 		public Object putIfAbsent(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.putIfAbsent(key, value);
 		}
 		// ==================================================
 		public Object computeIfAbsent(Identifier key, Function<? super Identifier, ?> mappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.computeIfAbsent(key, mappingFunction);
 		}
 		public Object computeIfPresent(Identifier key, BiFunction<? super Identifier, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.computeIfPresent(key, remappingFunction);
 		}
 		public Object compute(Identifier key, BiFunction<? super Identifier, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.compute(key, remappingFunction);
 		}
 		// ==================================================
 		public Object remove(Object key) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.remove(key);
 		}
 		public boolean remove(Object key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.remove(key, value);
 		}
 		// ==================================================
 		public boolean replace(Identifier key, Object oldValue, Object newValue) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.replace(key, oldValue, newValue);
 		}
 		public Object replace(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.replace(key, value);
 		}
 		public void replaceAll(BiFunction<? super Identifier, ? super Object, ?> function) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			super.replaceAll(function);
 		}
 		// ==================================================
 		public Object merge(Identifier key, Object value, BiFunction<? super Object, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.merge(key, value, remappingFunction);
 		}
 		// ==================================================
