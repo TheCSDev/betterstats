@@ -2,10 +2,25 @@ pluginManagement
 {
 	repositories
 	{
-		maven { url = "https://maven.fabricmc.net/" }
-		maven { url = "https://maven.architectury.dev/" }
-		maven { url = "https://files.minecraftforge.net/maven/" }
+		maven { name = 'fabric';       url = 'https://maven.fabricmc.net/' }
+		maven { name = 'architectury'; url = 'https://maven.architectury.dev/' }
+		maven { name = 'forge';        url = 'https://maven.minecraftforge.net/' }
 		gradlePluginPortal()
+		mavenCentral()
+	}
+}
+
+dependencyResolutionManagement
+{
+	repositories
+	{
+		mavenCentral()
+		maven { name = 'fabric';       url = 'https://maven.fabricmc.net/' }
+		maven { name = 'neoforged';    url = 'https://maven.neoforged.net/releases' }
+		maven { name = 'architectury'; url = 'https://maven.architectury.dev/' }
+		maven { name = 'shedaniel';    url = 'https://maven.shedaniel.me/' }
+		maven { name = 'terraformers'; url = 'https://maven.terraformersmc.com/releases/' }
+		maven { name = 'thecsdev';     url = 'https://maven.thecsdev.com/' }
 	}
 }
 
