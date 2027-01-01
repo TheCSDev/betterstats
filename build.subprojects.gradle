@@ -19,21 +19,7 @@ subprojects
 		mappings loom.officialMojangMappings()
 	}
 
-	java
-	{
-		//configure javadoc to be quiet about certain warnings, and to use UTF-8
-		javadoc.options.addStringOption('Xdoclint:none', '-quiet')
-		javadoc.options.encoding = 'UTF-8'
-
-		//include sources and java-doc jar files when compiling
-		withSourcesJar()
-		withJavadocJar()
-
-		//configure the java compatibility version
-		sourceCompatibility = JavaVersion.VERSION_21
-		targetCompatibility = JavaVersion.VERSION_21
-	}
-
-	//configure all Java compile tasks to target Java 21
-	tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
+	//apply the shared Java and resource configuration scripts
+	apply from: rootProject.file("buildsc.javacfg.gradle")
+	apply from: rootProject.file("buildsc.resources.gradle")
 }

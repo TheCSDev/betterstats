@@ -12,17 +12,4 @@ dependencies
 	modCompileOnlyApi(fileTree(dir: 'src/main/resources/META-INF/jarjar', include: '*.jar'))
 }
 
-processResources
-{
-	//exclude nested jar files
-	exclude('META-INF/jarjar/*.jar')
 
-	//include the gradle properties file but renamed as 'mod-id.properties'
-	from("../gradle.properties") { rename { "${parent["mod.id"]}.properties" } }
-
-	//include the license file as well. necessary for legal reasons
-	from("../LICENSE.md")
-
-	//expand root project properties to potential mixin files
-	filesMatching(["*.json", "*.mcmeta"]) { expand(properties: parent.properties) }
-}

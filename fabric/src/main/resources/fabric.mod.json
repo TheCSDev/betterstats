@@ -13,14 +13,15 @@
 		"sources":  "${properties["mod.link.sources"]}",
 		"issues":   "${properties["mod.link.issues"]}"
 	},
-	"environment":   "*",
+	"environment":  "*",
 	"entrypoints":
 	{
-		"main":   ["${properties["fabric.json.entrypoints.main"]}"],
-		"client": ["${properties["fabric.json.entrypoints.client"]}"],
-		"server": ["${properties["fabric.json.entrypoints.client"]}"]
+		"main":    ["${properties["fabric.json.entrypoints.main"]}"],
+		"client":  ["${properties["fabric.json.entrypoints.client"]}"],
+		"server":  ["${properties["fabric.json.entrypoints.server"]}"],
+		"modmenu": ["${properties["fabric.json.entrypoints.modmenu"]}"]
 	},
-	"mixins": ${properties["mixins"]},
+	"mixins": ${properties["fabric.mixins"]},
 	"depends":
 	{
 		"java":         "${properties["fabric.json.depends.java"]}",
@@ -28,5 +29,17 @@
 		"fabricloader": "${properties["fabric.json.depends.fabricloader"]}",
 		"fabric-api":   "${properties["fabric.json.depends.fabric-api"]}",
 		"tcdcommons":   "${properties["fabric.json.depends.tcdcommons"]}"
+	},
+	"custom":
+	{
+		"modmenu":
+		{
+			"links":
+			{
+				"modmenu.curseforge": "${properties["mod.link.curseforge"]}",
+				"modmenu.modrinth":   "${properties["mod.link.modrinth"]}",
+				"modmenu.donate":     "${properties["mod.link.support_me"]}"
+			}
+		}
 	}
 }

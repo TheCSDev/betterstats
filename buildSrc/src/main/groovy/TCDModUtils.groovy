@@ -9,12 +9,12 @@ final class TCDModUtils
 	private TCDModUtils() {}
 	// ==================================================
 	/**
-	 * From a {@link org.gradle.api.Project} instance, returns an array of filenames
+	 * From a {@link org.gradle.api.Project} instance, returns a list of filenames
 	 * representing said project's Mixin files.
 	 * @param project The project instance.
-	 * @return A {@link String} array representing Mixin filenames.
+	 * @return A {@link List} of filenames representing Mixin files.
 	 */
-	static String[] getMixinFileNames(Project project)
+	static List<String> getMixinFileNames(Project project)
 	{
 		//first we obtain the path to the project's resources directory
 		final File rssDir = new File(project.projectDir, "src/main/resources")
@@ -22,7 +22,7 @@ final class TCDModUtils
 		//then we obtain a list of all direct child files in the directory
 		//(note that it is nullable, meaning we have to handle null)
 		final String[] rssFiles = rssDir.list()
-		if(rssFiles == null) return new String[0]
+		if(rssFiles == null) return []
 
 		//then, from the file list, we only return the ones whose name contains '.mixin.'
 		return rssFiles.toList()
@@ -30,7 +30,6 @@ final class TCDModUtils
 					it = it.toLowerCase(Locale.ROOT)
 					return it.contains(".mixin") && it.endsWith(".json")
 				})
-				.toArray(new String[0])
 	}
 	// ==================================================
 }

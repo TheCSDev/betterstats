@@ -1,5 +1,3 @@
-import static TCDModUtils.getMixinFileNames;
-
 plugins { id 'com.gradleup.shadow' }
 
 architectury { platformSetupLoomIde(); fabric() }
@@ -30,27 +28,10 @@ dependencies
 	modImplementation(fileTree(dir: 'src/main/resources/META-INF/jarjar', include: '*.jar'))
 }
 
-processResources
-{
-	//exclude nested jar files
-	exclude('META-INF/jarjar/*.jar')
-
-	//obtain array of applicable mixin files, and turn it into string
-	String mixins = (getMixinFileNames(project) + getMixinFileNames(project(":common")))
-			.collect { "\"$it\"" }
-			.join(',').with { "[$it]" }
-
-	//expand root project properties to the 'fabric.mod.json' file
-	filesMatching(["fabric.mod.json", "*.json"]) {
-		expand(properties: [mixins: mixins] + parent.properties)
-	}
-}
-
 shadowJar
 {
 	configurations = [project.configurations.shadowBundle]
 	archiveClassifier = 'dev-shadow'
-	exclude('META-INF/jarjar/*.jar')
 }
 
 remapJar { inputFile.set(shadowJar.archiveFile) }
