@@ -16,7 +16,7 @@ import org.jspecify.annotations.NonNull;
 public final class BetterStatsConfigScreenWrapper extends TScreenWrapper<BetterStatsConfigScreen>
 {
 	// ==================================================
-	public BetterStatsConfigScreenWrapper() { this(Minecraft.getInstance().gui.screen()); }
+	public BetterStatsConfigScreenWrapper() { this(Minecraft.getInstance().screen); }
 	public BetterStatsConfigScreenWrapper(@Nullable Screen lastScreen) { super(new BetterStatsConfigScreen(lastScreen)); }
 	// --------------------------------------------------
 	BetterStatsConfigScreenWrapper(@NonNull BetterStatsConfigScreen target) { super(target); }

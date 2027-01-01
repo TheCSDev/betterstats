@@ -30,7 +30,7 @@ import static com.thecsdev.betterstats.BetterStats.LOGGER;
 public final class BetterStatsScreenWrapper extends TScreenWrapper<BetterStatsScreen>
 {
 	// ==================================================
-	public BetterStatsScreenWrapper() { this(Minecraft.getInstance().gui.screen()); }
+	public BetterStatsScreenWrapper() { this(Minecraft.getInstance().screen); }
 	public BetterStatsScreenWrapper(@Nullable Screen lastScreen) { super(new BetterStatsScreen(lastScreen)); }
 	// --------------------------------------------------
 	BetterStatsScreenWrapper(@NonNull BetterStatsScreen target) { super(target); }
