@@ -43,24 +43,24 @@ public final class MenubarItemAbout extends MenubarItem
 		return new TContextMenu.Builder(Objects.requireNonNull(client))
 				.addButton(
 						item("item/filled_map").append(" ").append(BLanguage.gui_menubar_about_sourceCode()),
-						__ -> showUriScreen(BetterStats.getProperty("mod.link.sources"), true))
+						_ -> showUriScreen(BetterStats.getProperty("mod.link.sources"), true))
 				.addButton(
 						head("MHF_Spider").append(" ").append(translatable("menu.reportBugs")),
-						__ -> showUriScreen(BetterStats.getProperty("mod.link.issues"), true))
+						_ -> showUriScreen(BetterStats.getProperty("mod.link.issues"), true))
 				.addButton(
 						item("item/paper").append(" ").append(BLanguage.gui_menubar_about_legalNotices()),
-						__ -> showUriScreen(BetterStats.getProperty("mod.link.legal"), true))
+						_ -> showUriScreen(BetterStats.getProperty("mod.link.legal"), true))
 				.addSeparator()
 				.addButton(
 						gui(BSprites.gui_icon_faviconCf()).append(" ").append(literal("CurseForge")),
-						__ -> showUriScreen(BetterStats.getProperty("mod.link.curseforge"), true))
+						_ -> showUriScreen(BetterStats.getProperty("mod.link.curseforge"), true))
 				.addButton(
 						gui(BSprites.gui_icon_faviconMr()).append(" ").append(literal("Modrinth")),
-						__ -> showUriScreen(BetterStats.getProperty("mod.link.modrinth"), true))
+						_ -> showUriScreen(BetterStats.getProperty("mod.link.modrinth"), true))
 				.addSeparator()
 				.addButton(
 						gui(BSprites.gui_icon_heart()).append(" ").append(BLanguage.gui_menubar_about_supportMe().withStyle(ChatFormatting.YELLOW)),
-						__ -> showUriScreen(BetterStats.getProperty("mod.link.support_me"), true))
+						_ -> showUriScreen(BetterStats.getProperty("mod.link.support_me"), true))
 				.build();
 	}
 	// ==================================================

@@ -2,6 +2,7 @@ package com.thecsdev.betterstats.api.mcbs.view.tab;
 
 import com.thecsdev.betterstats.api.mcbs.controller.tab.*;
 import com.thecsdev.betterstats.api.mcbs.view.McbsEditorGUI;
+import com.thecsdev.common.util.annotations.Virtual;
 import com.thecsdev.commonmc.api.client.gui.TElement;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -46,6 +47,8 @@ public abstract class McbsEditorTabGUI<T extends McbsEditorTab> extends TElement
 		//if last seen tab edit count is out of date, we need to reinitialize
 		if(this.lastSeenTabEditCount != this.editorTab.getEditCount())
 			clearAndInit();
+		//tick the tab gui
+		else tickTabGuiCallback();
 	}
 	protected final @Override void initCallback() {
 		if(!isEmpty()) throw new IllegalStateException("Already initialized. Please call #clearAndInit().");
@@ -53,6 +56,12 @@ public abstract class McbsEditorTabGUI<T extends McbsEditorTab> extends TElement
 		initTabGuiCallback();
 	}
 	// ==================================================
+	/**
+	 * Callback method invoked by {@link #tickCallback()}.
+	 * @since 5.10.0
+	 */
+	protected @Virtual void tickTabGuiCallback() {}
+
 	/**
 	 * Subclasses should implement this method to initialize the GUI components
 	 * specific to the associated {@link McbsEditorTab}. This method is called

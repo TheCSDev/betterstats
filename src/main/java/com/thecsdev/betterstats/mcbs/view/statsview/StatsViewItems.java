@@ -1,12 +1,10 @@
 package com.thecsdev.betterstats.mcbs.view.statsview;
 
 import com.thecsdev.betterstats.BetterStats;
-import com.thecsdev.betterstats.api.mcbs.model.goal.McbsSivGoal;
 import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsView;
 import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsViewUtils;
 import com.thecsdev.betterstats.client.gui.panel.StatsPageChooser;
 import com.thecsdev.betterstats.client.gui.panel.StatsSummaryPanel;
-import com.thecsdev.betterstats.client.gui.screen.McbsSivGoalEditScreen;
 import com.thecsdev.betterstats.resource.BLanguage;
 import com.thecsdev.betterstats.resource.BSprites;
 import com.thecsdev.common.util.annotations.Virtual;
@@ -18,12 +16,13 @@ import com.thecsdev.commonmc.api.client.gui.widget.stats.TItemStatsWidget;
 import com.thecsdev.commonmc.api.stats.IStatsProvider;
 import com.thecsdev.commonmc.api.stats.util.ItemStats;
 import com.thecsdev.commonmc.api.util.modinfo.ModInfoProvider;
+import me.shedaniel.rei.api.client.view.ViewSearchBuilder;
+import me.shedaniel.rei.api.common.util.EntryStacks;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.Permissions;
-import net.minecraft.stats.StatType;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -39,8 +38,6 @@ import static com.thecsdev.betterstats.BetterStats.MOD_ID;
 import static com.thecsdev.commonmc.api.world.item.TItemUtils.getCreativeModeTab;
 import static com.thecsdev.commonmc.resource.TComponent.*;
 import static java.util.Comparator.comparing;
-import static net.minecraft.core.registries.BuiltInRegistries.ITEM;
-import static net.minecraft.core.registries.BuiltInRegistries.STAT_TYPE;
 import static net.minecraft.network.chat.Component.translatable;
 import static net.minecraft.resources.Identifier.DEFAULT_NAMESPACE;
 import static net.minecraft.resources.Identifier.fromNamespaceAndPath;
@@ -80,7 +77,7 @@ public sealed @ApiStatus.Internal class StatsViewItems extends SubjectStatsView<
 				getStatsPredicate(context.getFilters()),
 				getStatsSorter(context.getFilters()));
 		if(allStats.isEmpty()) return; //nothing to show
-		final int perPage    = 1550;
+		final int perPage    = BetterStats.getConfig().getReducedGui() ? 500 : 1550;
 		final var pagedStats = StatsPageChooser.applyFilter(allStats, context.getFilters(), perPage);
 
 		//group stats and initialize each group
@@ -118,12 +115,37 @@ public sealed @ApiStatus.Internal class StatsViewItems extends SubjectStatsView<
 	{
 		//obtain the stats data and ensure it is present
 		final var stats = widget.statsProperty().get();
-		assert stats != null;
+		assert (stats != null);
 
 		//create the context menu builder
 		final var client  = Objects.requireNonNull(widget.getClient(), "Missing 'client' instance");
-		final var tab     = context.getTab();
 		final var builder = new TContextMenu.Builder(client);
+
+		// ---------- inspections
+		builder.addSeparator();
+
+		//"View on Wiki" button
+		if(Objects.equals(stats.getSubjectID().getNamespace(), DEFAULT_NAMESPACE)) {
+			final var url_wiki = String.format("https://minecraft.wiki/w/%s", stats.getSubjectID().getPath());
+			builder.addButton(
+					gui(BSprites.gui_icon_faviconWiki()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewOnWiki()),
+					_ -> Util.getPlatform().openUri(url_wiki));
+		}
+
+		//"View in REI" button
+		assert (ModInfoProvider.getInstance() != null);
+		if(ModInfoProvider.getInstance().isModLoaded("roughlyenoughitems")) {
+			builder.addButton(gui(BSprites.gui_icon_rei()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewInREI()), _ -> {
+				final var stacks = EntryStacks.of(stats.getSubject());
+				ViewSearchBuilder.builder()
+						.addRecipesFor(stacks)
+						.addUsagesFor(stacks)
+						.open();
+			});
+		}
+
+		// ---------- actions
+		builder.addSeparator();
 
 		//give command
 		Optional.ofNullable(client.player).ifPresent(player ->
@@ -144,57 +166,8 @@ public sealed @ApiStatus.Internal class StatsViewItems extends SubjectStatsView<
 					});
 		});
 
-		//wiki url
-		if(Objects.equals(stats.getSubjectID().getNamespace(), DEFAULT_NAMESPACE)) {
-			final var url_wiki = String.format("https://minecraft.wiki/w/%s", stats.getSubjectID().getPath());
-			builder.addButton(
-					gui(BSprites.gui_icon_faviconWiki()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewOnWiki()),
-					_ -> Util.getPlatform().openUri(url_wiki));
-		}
-
-		//"Create goal" button
-		if(BetterStats.getConfig().experimentsEnabled()) {
-			builder.addContextMenu(
-					gui("container/cartography_table/map").append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_createGoal()),
-					_ ->
-					{
-						//sub-menu for "Create goal"
-						final var ctx_newGoal = new TContextMenu.Builder(client);
-
-						//sub-menu entry for each StatType
-						for(final var statType : STAT_TYPE)
-						{
-							//skip non-Item-related StatType-s
-							if(statType.getRegistry() != ITEM) continue;
-							//noinspection unchecked
-							final var statTypeI = (StatType<Item>) statType;
-
-							ctx_newGoal.addButton(
-									IStatsProvider.getStatTypeName(statTypeI),
-									_ ->
-									{
-										//create and add the goal
-										final int val  = stats.getValues().getOrDefault(statTypeI.get(stats.getSubject()), 0);
-										final var goal = new McbsSivGoal(
-												Objects.requireNonNull(STAT_TYPE.getKey(statTypeI)),
-												stats.getSubjectID(),
-												val,
-												val + 64);
-										tab.putGoal(goal);
-
-										//create and open the goal's editing screen
-										final var editScreen = new McbsSivGoalEditScreen(client.screen, tab, goal);
-										client.setScreen(editScreen.getAsScreen());
-
-										//in the background, switch view to goals
-										tab.setCurrentView(StatsViewGoals.INSTANCE);
-									});
-						}
-
-						//build sub-menu
-						return ctx_newGoal.build();
-					});
-		}
+		// ---------- finish
+		builder.addSeparator();
 
 		//close button, and then build and return a new context menu
 		builder.addButton(

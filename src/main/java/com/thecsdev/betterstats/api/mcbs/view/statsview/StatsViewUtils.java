@@ -15,7 +15,7 @@ import com.thecsdev.commonmc.api.client.gui.widget.stats.TBlockStatsWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.stats.TCustomStatWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.stats.TEntityStatsWidget;
 import com.thecsdev.commonmc.api.client.gui.widget.stats.TItemStatsWidget;
-import com.thecsdev.commonmc.api.client.gui.widget.text.TSimpleTextFieldWidget;
+import com.thecsdev.commonmc.api.client.gui.widget.text.TTextFieldWidget;
 import com.thecsdev.commonmc.api.stats.util.BlockStats;
 import com.thecsdev.commonmc.api.stats.util.CustomStat;
 import com.thecsdev.commonmc.api.stats.util.EntityStats;
@@ -167,7 +167,7 @@ public final class StatsViewUtils
 		final var panel = context.getPanel();
 		final var widget = new TDropdownWidget<StatsView>();
 		widget.setBounds(panel.computeNextYBounds(20, GAP));
-		widget.tooltipProperty().set(__ -> TTooltip.of(BLanguage.gui_statsview_filter_selectedView()), StatsViewUtils.class);
+		widget.tooltipProperty().set(_ -> TTooltip.of(BLanguage.gui_statsview_filter_selectedView()), StatsViewUtils.class);
 		panel.add(widget);
 
 		//add entries to the widget
@@ -177,12 +177,12 @@ public final class StatsViewUtils
 
 		//set currently selected tab, and then add change listener
 		widget.selectedEntryProperty().set(context.getStatsView(), StatsViewUtils.class);
-		widget.selectedEntryProperty().addChangeListener((p, o, n) ->
+		widget.selectedEntryProperty().addChangeListener((_, _, n) ->
 				context.setStatsView(n));
 	}
 
 	/**
-	 * Initializes the {@link TSimpleTextFieldWidget} "Search" filter that filters
+	 * Initializes the {@link TTextFieldWidget} "Search" filter that filters
 	 * statistics based on their names.
 	 * @param context The {@link StatsView.FiltersInitContext}.
 	 * @throws NullPointerException If the argument is {@code null}.
@@ -191,7 +191,7 @@ public final class StatsViewUtils
 	{
 		//create and add the widget
 		final var panel = context.getPanel();
-		final var widget = new TSimpleTextFieldWidget();
+		final var widget = new TTextFieldWidget();
 		widget.setBounds(panel.computeNextYBounds(20, GAP));
 		widget.placeholderProperty().set(BLanguage.gui_statsview_filter_search(), StatsViewUtils.class);
 		panel.add(widget);
@@ -200,7 +200,7 @@ public final class StatsViewUtils
 		widget.textProperty().set(
 				context.getFilters().getProperty(String.class, FID_SEARCH, ""),
 				StatsViewUtils.class);
-		widget.textProperty().addChangeListener((p, o, n) ->
+		widget.textProperty().addChangeListener((_, _, n) ->
 				context.getFilters().setProperty(String.class, FID_SEARCH, n));
 	}
 
