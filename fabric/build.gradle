@@ -15,14 +15,21 @@ configurations
 	shadowBundle { canBeResolved = true; canBeConsumed = false }
 }
 
+repositories
+{
+	maven { name = 'Terraformers'; url = 'https://maven.terraformersmc.com/releases/' }
+}
+
 dependencies
 {
 	modImplementation "net.fabricmc:fabric-loader:${parent["fabric.loader_version"]}"
 	modRuntimeOnly "net.fabricmc.fabric-api:fabric-api:${parent["fabric.api_version"]}"
-	//modImplementation "dev.architectury:architectury-fabric:${parent["architectury.version"]}"
 
 	common(project(path: ':common', configuration: 'namedElements')) { setTransitive(false) }
 	shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
+
+	//third-party mod dependencies
+	modCompileOnlyApi("com.terraformersmc:modmenu:${parent["modmenu.version"]}") { transitive = false }
 
 	//compile-time jar files in jarjar
 	modImplementation(fileTree(dir: 'src/main/resources/META-INF/jarjar', include: '*.jar'))
@@ -30,7 +37,7 @@ dependencies
 
 shadowJar
 {
-	configurations = [project.configurations.shadowBundle]
+	configurations    = [project.configurations.shadowBundle]
 	archiveClassifier = 'dev-shadow'
 }
 

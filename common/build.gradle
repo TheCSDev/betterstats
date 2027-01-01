@@ -1,12 +1,21 @@
 architectury { common parent["enabled_platforms"].split(',') }
 
+repositories
+{
+	maven { name = 'Architectury'; url = 'https://maven.architectury.dev/' }
+	maven { name = 'Shedaniel';    url = 'https://maven.shedaniel.me/' }
+}
+
 dependencies
 {
 	// We depend on Fabric Loader here to use the Fabric @Environment annotations,
 	// which get remapped to the correct annotations on each platform.
 	// Do NOT use other classes from Fabric Loader.
 	modImplementation "net.fabricmc:fabric-loader:${parent["fabric.loader_version"]}"
-	//modImplementation "dev.architectury:architectury:${parent["architectury.version"]}"
+
+	//third-party mod dependencies
+	modCompileOnly("dev.architectury:architectury-fabric:${parent["architectury.version"]}") { transitive = false }
+	modCompileOnly("me.shedaniel:RoughlyEnoughItems-fabric:${parent["roughlyenoughitems.version"]}") { transitive = false }
 
 	//compile-time jar files in jarjar
 	modCompileOnlyApi(fileTree(dir: 'src/main/resources/META-INF/jarjar', include: '*.jar'))
