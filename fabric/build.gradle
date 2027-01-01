@@ -1,6 +1,6 @@
 import static TCDModUtils.getMixinFileNames;
 
-plugins { id 'com.github.johnrengelman.shadow' }
+plugins { id 'com.gradleup.shadow' }
 
 architectury { platformSetupLoomIde(); fabric() }
 
