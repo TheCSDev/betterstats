@@ -110,7 +110,7 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 	public final @Override void renderCallback(@NotNull TGuiGraphics pencil) {
 		if(this.lastScreen == null) return;
 		//noinspection UnstableApiUsage
-		this.lastScreen.extractRenderState(pencil.getNative(), pencil.getMouseX(), pencil.getMouseY(), pencil.getDeltaTicks());
+		this.lastScreen.render(pencil.getNative(), pencil.getMouseX(), pencil.getMouseY(), pencil.getDeltaTicks());
 		Bounds2i bb = this.getBounds();
 		pencil.fillColor(bb.x, bb.y, bb.width, bb.height, 587202559);
 	}
@@ -192,14 +192,14 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 		//wire the page buttons, and select the first page by default
 		for(int i = 0; i < buttons.size(); i++) {
 			final int index = i;
-			buttons.get(i).eClicked.addListener(_ -> selectPage.accept(index));
+			buttons.get(i).eClicked.addListener(__ -> selectPage.accept(index));
 		}
 		selectPage.accept(0);
 
 		//flag element that saves the config once this gui is removed
 		final var el_saveFlag = new TElement();
 		el_saveFlag.setBounds(bb.x, bb.y, 0, 0);
-		el_saveFlag.screenProperty().addChangeListener((_, _, n) ->
+		el_saveFlag.screenProperty().addChangeListener((p, o, n) ->
 		{
 			//save the config files otherwise
 			if(n == null) TUtils.uncheckedCall(() -> {
@@ -233,7 +233,7 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 						BLanguage.config_common_apiEndpoint(),
 						BLanguage.config_common_apiEndpoint_tooltip(),
 						config.getApiEndpoint().toString(),
-						(_, _, n) -> {
+						(p, o, n) -> {
 							try { config.setApiEndpoint(URI.create(n)); }
 							catch(RuntimeException ignored) {}
 						})
@@ -241,12 +241,12 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 						BLanguage.config_common_registerCommands(),
 						BLanguage.config_common_registerCommands_tooltip(),
 						config.getCanRegisterCommands(),
-						(_, _, n) -> config.setRegisterCommands(n))
+						(p, o, n) -> config.setRegisterCommands(n))
 				.addBooleanRow(
 						BLanguage.config_common_experiments(),
 						BLanguage.config_common_experiments_tooltip(),
 						config.getExperimentsEnabled(),
-						(_, _, n) -> config.setExperimentsEnabled(n))
+						(p, o, n) -> config.setExperimentsEnabled(n))
 				.finish();
 
 		//client-sided settings
@@ -255,17 +255,17 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 						BLanguage.config_client_guiMobsFollowCursor(),
 						BLanguage.config_client_guiMobsFollowCursor_tooltip(),
 						config.getGuiMobsFollowCursor(),
-						(_, _, n) -> config.setGuiMobsFollowCursor(n))
+						(p, o, n) -> config.setGuiMobsFollowCursor(n))
 				.addBooleanRow(
 						BLanguage.config_client_allowChatPsa(),
 						BLanguage.config_client_allowChatPsa_tooltip(),
 						config.getAllowsChatPsaMessages(),
-						(_, _, n) -> config.setAllowChatPsaMessages(n))
+						(p, o, n) -> config.setAllowChatPsaMessages(n))
 				.addBooleanRow(
 						BLanguage.config_client_reducedGui(),
 						BLanguage.config_client_reducedGui_tooltip(),
 						config.getReducedGui(),
-						(_, _, n) -> config.setReducedGui(n))
+						(p, o, n) -> config.setReducedGui(n))
 				.finish();
 
 		//server-sided settings
@@ -302,7 +302,7 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 						TLanguage.config_client_updateItemGroupsOnJoin(),
 						TLanguage.config_client_updateItemGroupsOnJoin_tooltip(),
 						config.updateItemGroupsOnJoin(),
-						(_, _, n) -> config.setUpdateItemGroupsOnJoin(n))
+						(p, o, n) -> config.setUpdateItemGroupsOnJoin(n))
 				.finish();
 
 		//server-sided settings
@@ -357,7 +357,7 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 
 		//add the page's name label, keeping its color in sync with the button's state
 		lbl_name.setBounds(textX, y, textW, button.getBounds().height);
-		button.selectedProperty().addChangeListener((_, _, selected) -> lbl_name.textColorProperty()
+		button.selectedProperty().addChangeListener((p, o, selected) -> lbl_name.textColorProperty()
 				.set(selected ? 0xFFFFFFFF : 0xFFA0A0A0, PageButton.class));
 		button.add(lbl_name);
 
@@ -776,7 +776,7 @@ public final class BetterStatsConfigScreen extends TScreenPlus implements ILastS
 			//create and add the row's hover-able background
 			final var row = new RowElement(this.accentColor);
 			row.setBounds(rbb);
-			if(tooltip != null) row.tooltipProperty().set(_ -> tooltip, Section.class);
+			if(tooltip != null) row.tooltipProperty().set(__ -> tooltip, Section.class);
 			add(row);
 
 			//advance the row cursor and track the row count
