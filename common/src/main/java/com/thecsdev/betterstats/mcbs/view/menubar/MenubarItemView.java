@@ -49,7 +49,7 @@ public final class MenubarItemView extends MenubarItem
 		//the vanilla screen button opens the vanilla stats screen
 		builder.addButton(
 				gui("statistics/item_used").append(" ").append(BLanguage.gui_menubar_view_vanillaScreen()),
-				_ -> {
+				__ -> {
 					final @Nullable var player     = client.player;
 					final @Nullable var lastScreen = client.screen;
 					if(player == null || lastScreen == null) return; //safety - shouldn't happen
@@ -60,13 +60,13 @@ public final class MenubarItemView extends MenubarItem
 		//home-page tab
 		builder.addButton(
 				gui("icon/news").append(" ").append(BLanguage.gui_menubar_view_homepage()),
-				_ -> mcbsEditor.addTab(McbsEditorHomepageTab.INSTANCE, true)
+				__ -> mcbsEditor.addTab(McbsEditorHomepageTab.INSTANCE, true)
 		);
 
 		//local-player statistics tab
 		builder.addButton(
 				localPlayerComponent.append(" ").append(BLanguage.gui_menubar_view_localPlayerStats()),
-				_ -> mcbsEditor.addTab(McbsEditorFileTab.LOCALPLAYER, true)
+				__ -> mcbsEditor.addTab(McbsEditorFileTab.LOCALPLAYER, true)
 		);
 
 		//build and return the context menu
