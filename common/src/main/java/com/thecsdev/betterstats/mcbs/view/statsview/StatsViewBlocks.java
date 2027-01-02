@@ -106,7 +106,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 		assert stats != null;
 
 		//context menu
-		widget.contextMenuProperty().set(_ -> CTX_MENU.apply(context, widget), StatsViewBlocks.class);
+		widget.contextMenuProperty().set(__ -> CTX_MENU.apply(context, widget), StatsViewBlocks.class);
 	}
 
 	/**
@@ -130,13 +130,13 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 			final var url_wiki = String.format("https://minecraft.wiki/w/%s", stats.getSubjectID().getPath());
 			builder.addButton(
 					gui(BSprites.gui_icon_faviconWiki()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewOnWiki()),
-					_ -> Util.getPlatform().openUri(url_wiki));
+					__ -> Util.getPlatform().openUri(url_wiki));
 		}
 
 		//"View in REI" button
 		assert (ModInfoProvider.getInstance() != null);
 		if(ModInfoProvider.getInstance().isModLoaded("roughlyenoughitems")) {
-			builder.addButton(gui(BSprites.gui_icon_rei()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewInREI()), _ -> {
+			builder.addButton(gui(BSprites.gui_icon_rei()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewInREI()), __ -> {
 				final var stacks = EntryStacks.of(stats.getSubject());
 				ViewSearchBuilder.builder()
 						.addRecipesFor(stacks)
@@ -158,7 +158,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 			//add the entry
 			builder.addButton(
 					block("block/command_block_front").append(" /give @s"),
-					_ -> {
+					__ -> {
 						if(stats.getSubject().asItem() == Items.AIR) try {
 							final var id   = stats.getSubjectID().toString();
 							final var name = stats.getSubjectDisplayName().getString();
@@ -179,7 +179,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 		//close button, and then build and return a new context menu
 		builder.addButton(
 			gui(BSprites.gui_icon_close()).append(" ").append(BLanguage.gui_menubar_file_close()),
-				_ -> {});
+				__ -> {});
 		return builder.build();
 	};
 	// --------------------------------------------------
@@ -201,7 +201,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 		// ==================================================
 		public static final SortBy VANILLA = new SortBy(
 				"VANILLA", Component.literal("-"),
-				(_, _) -> 0);
+				(a, b) -> 0);
 		public static final SortBy ALPHABETICAL = new SortBy(
 				"ALPHABETICAL", Component.literal("A-Z"),
 				comparing(stat -> stat.getSubjectDisplayName().getString()));
@@ -255,14 +255,14 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 			final var dropdown = new TDropdownWidget<SortBy>();
 			dropdown.setBounds(nextY.x + 25, nextY.y, nextY.width - 25, nextY.height);
 			dropdown.getEntries().addAll(values());
-			dropdown.tooltipProperty().set(_ -> TTooltip.of(BLanguage.gui_statsview_filter_sortBy()), SortBy.class);
+			dropdown.tooltipProperty().set(__ -> TTooltip.of(BLanguage.gui_statsview_filter_sortBy()), SortBy.class);
 			panel.add(dropdown);
 
 			//set initial value and apply filters on value update
 			dropdown.selectedEntryProperty().set(
 					context.getFilters().getProperty(SortBy.class, FID, VANILLA),
 					SortBy.class);
-			dropdown.selectedEntryProperty().addChangeListener((_, _, n) ->
+			dropdown.selectedEntryProperty().addChangeListener((p, o, n) ->
 					context.getFilters().setProperty(SortBy.class, FID, n));
 		}
 		// ==================================================
@@ -307,7 +307,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 			final var map = new LinkedHashMap<String, ArrayList<BlockStats>>();
 			//group the stats
 			for(final var stat : stats)
-				map.computeIfAbsent(stat.getSubjectID().getNamespace(), _ -> new ArrayList<>())
+				map.computeIfAbsent(stat.getSubjectID().getNamespace(), __ -> new ArrayList<>())
 						.add(stat);
 			//remap the map and return it
 			return map.entrySet().stream().collect(Collectors.toMap(
@@ -316,7 +316,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 						return ModInfoProvider.getInstance().getModInfo(entry.getKey()).getName();
 					},
 					Map.Entry::getValue,
-					(existing, _) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		}),
@@ -325,13 +325,13 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 			final var map = new LinkedHashMap<CreativeModeTab, ArrayList<BlockStats>>();
 			//group the stats
 			for(final var stat : stats)
-				map.computeIfAbsent(getCreativeModeTab(stat.getSubject().asItem()), _ -> new ArrayList<>())
+				map.computeIfAbsent(getCreativeModeTab(stat.getSubject().asItem()), __ -> new ArrayList<>())
 						.add(stat);
 			//remap the map and return it
 			return map.entrySet().stream().collect(Collectors.toMap(
 					entry -> entry.getKey() != null ? entry.getKey().getDisplayName() : Component.literal("*"),
 					Map.Entry::getValue,
-					(existing, _) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		});
@@ -371,14 +371,14 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 			final var dropdown = new TDropdownWidget<GroupBy>();
 			dropdown.setBounds(nextY.x + 25, nextY.y, nextY.width - 25, nextY.height);
 			Collections.addAll(dropdown.getEntries(), StatsViewBlocks.GroupBy.values());
-			dropdown.tooltipProperty().set(_ -> TTooltip.of(BLanguage.gui_statsview_filter_groupBy()), GroupBy.class);
+			dropdown.tooltipProperty().set(__ -> TTooltip.of(BLanguage.gui_statsview_filter_groupBy()), GroupBy.class);
 			panel.add(dropdown);
 
 			//set initial value and apply filters on value update
 			dropdown.selectedEntryProperty().set(
 					context.getFilters().getProperty(StatsViewBlocks.GroupBy.class, FID, TAB),
 					StatsViewBlocks.GroupBy.class);
-			dropdown.selectedEntryProperty().addChangeListener((_, _, n) ->
+			dropdown.selectedEntryProperty().addChangeListener((p, o, n) ->
 					context.getFilters().setProperty(GroupBy.class, FID, n));
 		}
 		// ==================================================

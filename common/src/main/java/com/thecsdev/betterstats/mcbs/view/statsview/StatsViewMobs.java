@@ -21,6 +21,7 @@ import com.thecsdev.commonmc.resource.TLanguage;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.Util;
@@ -107,7 +108,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		assert stats != null;
 
 		//context menu
-		widget.contextMenuProperty().set(_ -> CTX_MENU.apply(context, widget), StatsViewMobs.class);
+		widget.contextMenuProperty().set(__ -> CTX_MENU.apply(context, widget), StatsViewMobs.class);
 		widget.followsCursorProperty().set(BetterStats.getConfig().getGuiMobsFollowCursor(), StatsViewMobs.class);
 	}
 
@@ -132,7 +133,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		if(displayError != null)
 			builder.addButton(
 					missingNo().append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewErrorInfo()),
-					_ -> {
+					__ -> {
 						final var parent = client.screen;
 						final var title  = missingNo().append(" ").append(TLanguage.misc_somethingWentWrong());
 						final var text   = literal(getStackTrace(displayError).replace("\r\n", "\n").replace("\t", "    "));
@@ -145,7 +146,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 			final var url_wiki = String.format("https://minecraft.wiki/w/%s", stats.getSubjectID().getPath());
 			builder.addButton(
 					gui(BSprites.gui_icon_faviconWiki()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewOnWiki()),
-					_ -> Util.getPlatform().openUri(url_wiki));
+					__ -> Util.getPlatform().openUri(url_wiki));
 		}
 
 		// ---------- actions
@@ -154,14 +155,14 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		//give command
 		{
 			final @Nullable var player = client.player;
-			final @Nullable var egg    = SpawnEggItem.byId(stats.getSubject()).orElse(null);
+			final @Nullable var egg    = SpawnEggItem.byId(stats.getSubject());
 			if(egg != null && player != null && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
 				builder.addButton(
 						block("block/command_block_front").append(" /give @s"),
-						_ -> player.connection.sendCommand(
+						__ -> player.connection.sendCommand(
 								"give @s " +
-								egg.unwrapKey().orElseThrow().identifier() + " " +
-								egg.value().getDefaultMaxStackSize()
+								Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(egg)) + " " +
+								egg.getDefaultMaxStackSize()
 						));
 		}
 
@@ -171,7 +172,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		//close button, and then build and return a new context menu
 		builder.addButton(
 			gui(BSprites.gui_icon_close()).append(" ").append(BLanguage.gui_menubar_file_close()),
-			_ -> {});
+			__ -> {});
 		return builder.build();
 	};
 	// --------------------------------------------------
@@ -193,7 +194,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		// ==================================================
 		public static final SortBy VANILLA = new SortBy(
 				"VANILLA", Component.literal("-"),
-				(_, _) -> 0);
+				(a, b) -> 0);
 		public static final SortBy ALPHABETICAL = new SortBy(
 				"ALPHABETICAL", Component.literal("A-Z"),
 				comparing(stat -> stat.getSubjectDisplayName().getString()));
@@ -247,14 +248,14 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 			final var dropdown = new TDropdownWidget<SortBy>();
 			dropdown.setBounds(nextY.x + 25, nextY.y, nextY.width - 25, nextY.height);
 			dropdown.getEntries().addAll(values());
-			dropdown.tooltipProperty().set(_ -> TTooltip.of(BLanguage.gui_statsview_filter_sortBy()), SortBy.class);
+			dropdown.tooltipProperty().set(__ -> TTooltip.of(BLanguage.gui_statsview_filter_sortBy()), SortBy.class);
 			panel.add(dropdown);
 
 			//set initial value and apply filters on value update
 			dropdown.selectedEntryProperty().set(
 					context.getFilters().getProperty(SortBy.class, FID, VANILLA),
 					SortBy.class);
-			dropdown.selectedEntryProperty().addChangeListener((_, _, n) ->
+			dropdown.selectedEntryProperty().addChangeListener((p, o, n) ->
 					context.getFilters().setProperty(SortBy.class, FID, n));
 		}
 		// ==================================================
@@ -299,7 +300,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 			final var map = new LinkedHashMap<String, ArrayList<EntityStats>>();
 			//group the stats
 			for(final var stat : stats)
-				map.computeIfAbsent(stat.getSubjectID().getNamespace(), _ -> new ArrayList<>())
+				map.computeIfAbsent(stat.getSubjectID().getNamespace(), __ -> new ArrayList<>())
 						.add(stat);
 			//remap the map and return it
 			return map.entrySet().stream().collect(Collectors.toMap(
@@ -308,7 +309,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 						return ModInfoProvider.getInstance().getModInfo(entry.getKey()).getName();
 					},
 					Map.Entry::getValue,
-					(existing, _) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		}),
@@ -318,13 +319,13 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 			//group the stats
 			for(final var stat : stats) {
 				final var category = stat.getSubject().getCategory();
-				map.computeIfAbsent(category, _ -> new ArrayList<>()).add(stat);
+				map.computeIfAbsent(category, __ -> new ArrayList<>()).add(stat);
 			}
 			//remap the map and return it
 			return map.entrySet().stream().collect(Collectors.toMap(
 					entry -> translatable("mobCategory." + entry.getKey().getName()),
 					Map.Entry::getValue,
-					(existing, _) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		});
@@ -364,14 +365,14 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 			final var dropdown = new TDropdownWidget<StatsViewMobs.GroupBy>();
 			dropdown.setBounds(nextY.x + 25, nextY.y, nextY.width - 25, nextY.height);
 			Collections.addAll(dropdown.getEntries(), StatsViewMobs.GroupBy.values());
-			dropdown.tooltipProperty().set(_ -> TTooltip.of(BLanguage.gui_statsview_filter_groupBy()), GroupBy.class);
+			dropdown.tooltipProperty().set(__ -> TTooltip.of(BLanguage.gui_statsview_filter_groupBy()), GroupBy.class);
 			panel.add(dropdown);
 
 			//set initial value and apply filters on value update
 			dropdown.selectedEntryProperty().set(
 					context.getFilters().getProperty(StatsViewMobs.GroupBy.class, FID, MOD),
 					StatsViewMobs.GroupBy.class);
-			dropdown.selectedEntryProperty().addChangeListener((_, _, n) ->
+			dropdown.selectedEntryProperty().addChangeListener((p, o, n) ->
 					context.getFilters().setProperty(GroupBy.class, FID, n));
 		}
 		// ==================================================

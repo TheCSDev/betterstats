@@ -167,7 +167,7 @@ public final class StatsViewUtils
 		final var panel = context.getPanel();
 		final var widget = new TDropdownWidget<StatsView>();
 		widget.setBounds(panel.computeNextYBounds(20, GAP));
-		widget.tooltipProperty().set(_ -> TTooltip.of(BLanguage.gui_statsview_filter_selectedView()), StatsViewUtils.class);
+		widget.tooltipProperty().set(__ -> TTooltip.of(BLanguage.gui_statsview_filter_selectedView()), StatsViewUtils.class);
 		panel.add(widget);
 
 		//add entries to the widget
@@ -177,7 +177,7 @@ public final class StatsViewUtils
 
 		//set currently selected tab, and then add change listener
 		widget.selectedEntryProperty().set(context.getStatsView(), StatsViewUtils.class);
-		widget.selectedEntryProperty().addChangeListener((_, _, n) ->
+		widget.selectedEntryProperty().addChangeListener((p, o, n) ->
 				context.setStatsView(n));
 	}
 
@@ -200,7 +200,7 @@ public final class StatsViewUtils
 		widget.textProperty().set(
 				context.getFilters().getProperty(String.class, FID_SEARCH, ""),
 				StatsViewUtils.class);
-		widget.textProperty().addChangeListener((_, _, n) ->
+		widget.textProperty().addChangeListener((p, o, n) ->
 				context.getFilters().setProperty(String.class, FID_SEARCH, n));
 	}
 
@@ -250,7 +250,7 @@ public final class StatsViewUtils
 		checkbox.checkedProperty().set(
 				context.getFilters().getProperty(Boolean.class, filterId, defaultValue),
 				StatsViewUtils.class);
-		checkbox.checkedProperty().addChangeListener((_, _, n) ->
+		checkbox.checkedProperty().addChangeListener((p, o, n) ->
 				context.getFilters().setProperty(Boolean.class, filterId, n));
 	}
 	// ==================================================
