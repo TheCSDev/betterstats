@@ -7,7 +7,7 @@ issueTrackerURL  = "${properties["mod.link.issues"]}"
 modId       = "${properties["mod.id"]}"
 version     = "${properties["mod.version"]}+neoforge-${properties["minecraft.version"]}"
 displayName = "${properties["mod.name"]}"
-description = "${properties["mod.description"]}."
+description = "${properties["mod.description"]}"
 authors     = "${properties["mod.author"]}"
 logoFile    = "assets/${properties["mod.id"]}/icon.png"
 
