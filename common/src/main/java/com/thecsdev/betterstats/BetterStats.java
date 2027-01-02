@@ -83,7 +83,7 @@ public class BetterStats
 
 		//initialize and register features
 		BRegistries.bootstrap();
-		CommandEvent.INIT_COMMANDS.addListener((dispatcher, commandBuildContext, _) -> {
+		CommandEvent.INIT_COMMANDS.addListener((dispatcher, commandBuildContext, __) -> {
 			//do not register if commands are disabled
 			if(!CONFIG.getCanRegisterCommands()) return;
 			//otherwise register commands

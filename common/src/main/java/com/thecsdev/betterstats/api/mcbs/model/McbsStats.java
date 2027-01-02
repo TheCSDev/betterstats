@@ -66,7 +66,7 @@ public final class McbsStats implements IStatsProvider
 			@NotNull Identifier type) throws NullPointerException
 	{
 		Objects.requireNonNull(type);
-		return this.intStats.computeIfAbsent(type, _ -> new ConcurrentHashMap<>());
+		return this.intStats.computeIfAbsent(type, __ -> new ConcurrentHashMap<>());
 	}
 	// ==================================================
 	/**

@@ -28,7 +28,7 @@ public class BetterStatsClient extends BetterStats
 		McbsEditorTabGUI.bootstrap();
 
 		//modify the "Statistics" button on the game's pause screen
-		registerVanillaButtonMod(PauseScreen.class, translatable("gui.stats"), (_, vanillaOnClick) -> {
+		registerVanillaButtonMod(PauseScreen.class, translatable("gui.stats"), (__, vanillaOnClick) -> {
 			//if the user is holding down "Shift", run vanilla button functionality
 			if(TGuiUtils.isShiftDown()) vanillaOnClick.run();
 			//else open the Better Statistics Screen
@@ -39,12 +39,12 @@ public class BetterStatsClient extends BetterStats
 		});
 
 		//keep track of last login time
-		ClientEvent.PLAYER_JOIN.addListener(_ -> LAST_LOGIN_TIME = System.currentTimeMillis());
-		ClientEvent.PLAYER_QUIT.addListener(_ -> LAST_LOGIN_TIME = System.currentTimeMillis());
+		ClientEvent.PLAYER_JOIN.addListener(__ -> LAST_LOGIN_TIME = System.currentTimeMillis());
+		ClientEvent.PLAYER_QUIT.addListener(__ -> LAST_LOGIN_TIME = System.currentTimeMillis());
 
 		//FIXME - REMOVE TEST CODE THAT POPULATES STATS WITH ARBITRARY NUMBERS:
 		/*
-		ClientEvent.PLAYER_JOIN.addListener(_ ->
+		ClientEvent.PLAYER_JOIN.addListener(__ ->
 		{
 			//obtain singleplayer server
 			final var server = Minecraft.getInstance().getSingleplayerServer();

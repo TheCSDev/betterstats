@@ -329,14 +329,14 @@ public final class PersonalHomePanel extends TPanelElement.Paintable
 			btn_ctx.getLabel().setText(Component.literal("☰"));
 			btn_ctx.getLabel().textColorProperty().set(0xFFDDDDDD, ModSummaryPanel.class);
 			btn_ctx.setBounds(bb.endX - 17, bb.endY - 17, 17, 17);
-			btn_ctx.eClicked.addListener(_ -> btn_ctx.showContextMenu());
-			btn_ctx.contextMenuProperty().set(_ -> new TContextMenu.Builder(client)
+			btn_ctx.eClicked.addListener(__ -> btn_ctx.showContextMenu());
+			btn_ctx.contextMenuProperty().set(__ -> new TContextMenu.Builder(client)
 					.addButton(
 							gui(BSprites.gui_icon_faviconCf()).append(" ").append(literal("CurseForge")),
-							_ -> showUriScreen(BetterStats.getProperty("mod.link.curseforge"), true))
+							___ -> showUriScreen(BetterStats.getProperty("mod.link.curseforge"), true))
 					.addButton(
 							gui(BSprites.gui_icon_faviconMr()).append(" ").append(literal("Modrinth")),
-							_ -> showUriScreen(BetterStats.getProperty("mod.link.modrinth"), true))
+							___ -> showUriScreen(BetterStats.getProperty("mod.link.modrinth"), true))
 					.build(), ModSummaryPanel.class);
 			onto.add(btn_ctx);
 		}
@@ -384,7 +384,7 @@ public final class PersonalHomePanel extends TPanelElement.Paintable
 			final var btn_myStats = initButton(
 					null,
 					BLanguage.gui_menubar_view_localPlayerStats(),
-					_ -> editor.addTab(McbsEditorFileTab.LOCALPLAYER, true));
+					__ -> editor.addTab(McbsEditorFileTab.LOCALPLAYER, true));
 			btn_myStats.getLabel().setText(TComponent.head(
 					Optional.ofNullable(Minecraft.getInstance().player)
 							.map(p -> p.nameAndId().name())
@@ -395,7 +395,7 @@ public final class PersonalHomePanel extends TPanelElement.Paintable
 			initButton(
 					Identifier.parse("statistics/item_used"),
 					BLanguage.gui_menubar_view_vanillaScreen(),
-					_ -> {
+					__ -> {
 						final @Nullable var player     = client.player;
 						final @Nullable var lastScreen = client.screen;
 						if(player == null || lastScreen == null) return; //safety - shouldn't happen
@@ -404,11 +404,11 @@ public final class PersonalHomePanel extends TPanelElement.Paintable
 			initButton(
 					TSprites.gui_icon_fsFolder(),
 					BLanguage.gui_menubar_file_open(),
-					_ -> MenubarItemFile.showOpenFileDialog(client, editor));
+					__ -> MenubarItemFile.showOpenFileDialog(client, editor));
 			initButton(
 					BSprites.gui_icon_settings(),
 					BLanguage.gui_menubar_file_settings(),
-					_ -> editor.addTab(McbsEditorSettingsTab.INSTANCE, true));
+					__ -> editor.addTab(McbsEditorSettingsTab.INSTANCE, true));
 		}
 		// ==================================================
 		/**
@@ -433,7 +433,7 @@ public final class PersonalHomePanel extends TPanelElement.Paintable
 			final var btn = new TButtonWidget.Flat();
 			btn.setBounds(computeNextXBounds(getBounds().height - (pad * 2), GAP));
 			btn.eClicked.addListener(onClick);
-			btn.tooltipProperty().set(_ -> TTooltip.of(tooltip), QuickAccessPanel.class);
+			btn.tooltipProperty().set(__ -> TTooltip.of(tooltip), QuickAccessPanel.class);
 			add(btn);
 
 			//create and add icon

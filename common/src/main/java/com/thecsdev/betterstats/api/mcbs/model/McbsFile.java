@@ -50,9 +50,9 @@ public final class McbsFile
 	 */
 	public static final Codec<McbsFile> CODEC = RecordCodecBuilder.create(instance ->
 			instance.group(
-					Codec.INT.fieldOf("DataVersion").forGetter(_ -> SharedConstants.getCurrentVersion().dataVersion().version()),
+					Codec.INT.fieldOf("DataVersion").forGetter(__ -> SharedConstants.getCurrentVersion().dataVersion().version()),
 					McbsStats.CODEC.fieldOf("stats").forGetter(McbsFile::getStats)
-			).apply(instance, (_, stats) -> new McbsFile(stats))
+			).apply(instance, (__, stats) -> new McbsFile(stats))
 	);
 	// ================================================== ==================================================
 }
