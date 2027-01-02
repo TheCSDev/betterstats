@@ -1,0 +1,12 @@
+//code to execute for all projects
+allprojects
+{
+	//set project's group and version
+	group   = project["maven.group"]
+	version = "${project["mod.version"]}+${it.findProperty("loom.platform") ?: "common"}-${project["minecraft.version"]}"
+
+	//enable assertions
+	tasks.withType(JavaExec).tap {
+		configureEach { enableAssertions = true }
+	}
+}

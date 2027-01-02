@@ -1,8 +1,8 @@
 package com.thecsdev.betterstats;
 
+import com.thecsdev.betterstats.api.registry.BRegistries;
 import com.thecsdev.betterstats.client.BetterStatsClient;
 import com.thecsdev.betterstats.command.StatisticsCommand;
-import com.thecsdev.betterstats.resource.dto.BetterStatsRestAPI;
 import com.thecsdev.betterstats.server.BetterStatsServer;
 import com.thecsdev.common.util.TUtils;
 import com.thecsdev.commonmc.api.events.CommandEvent;
@@ -81,13 +81,11 @@ public class BetterStats
 		//load the config
 		TUtils.uncheckedCall(CONFIG::loadFromFile);
 
-		//pre-load classes
-		BetterStatsRestAPI.RateLimitingInfo.init();
-
-		//command registration
-		CommandEvent.INIT_COMMANDS.addListener((dispatcher, commandBuildContext, commandSelection) -> {
+		//initialize and register features
+		BRegistries.bootstrap();
+		CommandEvent.INIT_COMMANDS.addListener((dispatcher, commandBuildContext, __) -> {
 			//do not register if commands are disabled
-			if(!CONFIG.canRegisterCommands()) return;
+			if(!CONFIG.getCanRegisterCommands()) return;
 			//otherwise register commands
 			StatisticsCommand.register(dispatcher, commandBuildContext);
 		});

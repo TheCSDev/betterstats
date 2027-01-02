@@ -2,18 +2,10 @@ package com.thecsdev.betterstats.resource;
 
 import com.thecsdev.betterstats.BetterStats;
 import com.thecsdev.common.util.annotations.Reflected;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import org.jetbrains.annotations.NotNull;
 
-import java.net.URI;
-import java.util.Objects;
-
-import static com.thecsdev.betterstats.BetterStats.MOD_ID;
-import static net.minecraft.network.chat.Component.literal;
 import static net.minecraft.network.chat.Component.translatable;
 
 /**
@@ -22,28 +14,7 @@ import static net.minecraft.network.chat.Component.translatable;
 public final class BLanguage
 {
 	// ==================================================
-	public static final Component WATERMARK;
-	// ==================================================
 	private BLanguage() {}
-	static {
-		//define the 'betterstats' watermark
-		{
-			final var bss = Objects.requireNonNull(BetterStats.getInstance(), "Mod not initialized: 'betterstats'");
-
-			//create the hover event for the watermark
-			final var hoverText = literal(bss.getModName()).withStyle(ChatFormatting.YELLOW)
-					.append("\n")
-					.append(literal(MOD_ID).withStyle(ChatFormatting.GRAY));
-			final var hoverEvent = new HoverEvent.ShowText(hoverText);
-			@SuppressWarnings("removal")
-			final var clickEvent = new ClickEvent.OpenUrl(URI.create(BetterStats.getProperty("mod.link.homepage")));
-
-			//create the watermark text
-			final var text = literal("[≡] <" + MOD_ID + ">").withStyle(ChatFormatting.DARK_PURPLE);
-			text.setStyle(text.getStyle().withHoverEvent(hoverEvent).withClickEvent(clickEvent));
-			WATERMARK = text;
-		}
-	}
 	// ==================================================
 	public static final MutableComponent mmName_betterstats() { return translatable("modmenu.nameTranslation.betterstats"); }
 	public static final MutableComponent mmSummary_betterstats() { return translatable("modmenu.summaryTranslation.betterstats"); }
@@ -54,10 +25,14 @@ public final class BLanguage
 	public static final MutableComponent config_common_registerCommands_tooltip() { return translatable("betterstats.config.common.register_commands.tooltip"); }
 	public static final MutableComponent config_common_apiEndpoint() { return translatable("betterstats.config.common.api_endpoint"); }
 	public static final MutableComponent config_common_apiEndpoint_tooltip() { return translatable("betterstats.config.common.api_endpoint.tooltip"); }
+	public static final MutableComponent config_common_experiments() { return translatable("betterstats.config.common.experimental_features"); }
+	public static final MutableComponent config_common_experiments_tooltip() { return translatable("betterstats.config.common.experimental_features.tooltip"); }
 	public static final MutableComponent config_client_allowChatPsa() { return translatable("betterstats.config.client.allow_chat_psa"); }
 	public static final MutableComponent config_client_allowChatPsa_tooltip() { return translatable("betterstats.config.client.allow_chat_psa.tooltip"); }
 	public static final MutableComponent config_client_guiMobsFollowCursor() { return translatable("betterstats.config.client.gui_mobs_follow_cursor"); }
 	public static final MutableComponent config_client_guiMobsFollowCursor_tooltip() { return translatable("betterstats.config.client.gui_mobs_follow_cursor.tooltip"); }
+	public static final MutableComponent config_client_reducedGui() { return translatable("betterstats.config.client.reduced_gui"); }
+	public static final MutableComponent config_client_reducedGui_tooltip() { return translatable("betterstats.config.client.reduced_gui.tooltip"); }
 	// --------------------------------------------------
 	public static final MutableComponent cmd_stats_edit_out(@NotNull Component stat, int affectedPlayerCount) { return translatable("commands.statistics.edit.output", stat, affectedPlayerCount); }
 	public static final MutableComponent cmd_stats_clear_out(int affectedPlayerCount) { return translatable("commands.statistics.clear.output", affectedPlayerCount); }
@@ -95,6 +70,7 @@ public final class BLanguage
 	public static final MutableComponent gui_statsview_stats_noStats() { return translatable("betterstats.gui.statsview.stats.no_stats"); }
 	public static final MutableComponent gui_statsview_stats_ctxMenu_viewErrorInfo() { return translatable("betterstats.gui.statsview.stats.ctxmenu.view_error_info"); }
 	public static final MutableComponent gui_statsview_stats_ctxMenu_viewOnWiki() { return translatable("betterstats.gui.statsview.stats.ctxmenu.view_on_wiki"); }
+	public static final MutableComponent gui_statsview_stats_ctxMenu_viewInREI() { return translatable("betterstats.gui.statsview.stats.ctxmenu.view_in_roughlyenoughitems"); }
 	// --------------------------------------------------
 	public static final MutableComponent gui_homeTab_featuredStats() { return translatable("betterstats.gui.home_tab.featured_stats"); }
 	// ==================================================

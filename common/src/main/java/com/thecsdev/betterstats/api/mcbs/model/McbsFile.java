@@ -19,9 +19,9 @@ public final class McbsFile
 	private final @NotNull McbsStats stats;
 	// ==================================================
 	public McbsFile() { this(new McbsStats()); }
-	private McbsFile(@NotNull McbsStats stats) throws NullPointerException {
-		//the stats must be truly independent and not associated with any other instances
-		this.stats = Objects.requireNonNull(stats);
+	// --------------------------------------------------
+	private McbsFile(@NotNull McbsStats statsMutable) {
+		this.stats = Objects.requireNonNull(statsMutable);
 	}
 	// ==================================================
 	/**
@@ -33,9 +33,13 @@ public final class McbsFile
 	 * This method completely replaces all the data in this {@link McbsFile} with data
 	 * copied from the provided {@link McbsFile}.
 	 */
-	public final void reloadFrom(@NotNull McbsFile mcbsFile) throws NullPointerException {
+	public final void reloadFrom(@NotNull McbsFile mcbsFile) throws NullPointerException
+	{
+		//argument validity check
 		Objects.requireNonNull(mcbsFile);
-		if(mcbsFile == this) return;
+		if(mcbsFile == this) return; //ignore 'this'
+
+		//reload stats
 		getStats().clearAndAddAll(mcbsFile.getStats());
 	}
 	// ================================================== ==================================================
@@ -46,9 +50,9 @@ public final class McbsFile
 	 */
 	public static final Codec<McbsFile> CODEC = RecordCodecBuilder.create(instance ->
 			instance.group(
-					Codec.INT.fieldOf("DataVersion").forGetter(file -> SharedConstants.getCurrentVersion().dataVersion().version()),
+					Codec.INT.fieldOf("DataVersion").forGetter(__ -> SharedConstants.getCurrentVersion().dataVersion().version()),
 					McbsStats.CODEC.fieldOf("stats").forGetter(McbsFile::getStats)
-			).apply(instance, (dataVersion, stats) -> new McbsFile(stats))
+			).apply(instance, (__, stats) -> new McbsFile(stats))
 	);
 	// ================================================== ==================================================
 }

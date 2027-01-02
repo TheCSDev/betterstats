@@ -23,12 +23,12 @@ public class BetterStatsClient extends BetterStats
 	// ==================================================
 	public BetterStatsClient()
 	{
-		//register features
+		//initialize and register features
 		BClientRegistries.bootstrap();
 		McbsEditorTabGUI.bootstrap();
 
 		//modify the "Statistics" button on the game's pause screen
-		registerVanillaButtonMod(PauseScreen.class, translatable("gui.stats"), (button, vanillaOnClick) -> {
+		registerVanillaButtonMod(PauseScreen.class, translatable("gui.stats"), (__, vanillaOnClick) -> {
 			//if the user is holding down "Shift", run vanilla button functionality
 			if(TGuiUtils.isShiftDown()) vanillaOnClick.run();
 			//else open the Better Statistics Screen
@@ -41,6 +41,36 @@ public class BetterStatsClient extends BetterStats
 		//keep track of last login time
 		ClientEvent.PLAYER_JOIN.addListener(__ -> LAST_LOGIN_TIME = System.currentTimeMillis());
 		ClientEvent.PLAYER_QUIT.addListener(__ -> LAST_LOGIN_TIME = System.currentTimeMillis());
+
+		//FIXME - REMOVE TEST CODE THAT POPULATES STATS WITH ARBITRARY NUMBERS:
+		/*
+		ClientEvent.PLAYER_JOIN.addListener(__ ->
+		{
+			//obtain singleplayer server
+			final var server = Minecraft.getInstance().getSingleplayerServer();
+			if(server == null) return;
+
+			//continue execution on server-side
+			server.execute(() ->
+			{
+				//obtain the first player (who is usually the main player)
+				final var player = server.getPlayerList().getPlayers().stream().findFirst().orElse(null);
+				if(player == null) return;
+				final var stats  = player.getStats();
+				final var rng    = new Random();
+
+				//noinspection unchecked | award every single stat in the game to the player
+				for(final var statType : (Registry<StatType<Object>>)(Object) BuiltInRegistries.STAT_TYPE)
+				{
+					//skip "custom/general" statistics
+					if(((Object) statType) == Stats.CUSTOM) continue;
+					//populate all other stat types
+					for(final var statSubject : statType.getRegistry())
+						stats.setValue(player, statType.get(statSubject), rng.nextInt(0, 1024));
+				}
+			});
+		});
+		*/
 	}
 	// ==================================================
 	/**

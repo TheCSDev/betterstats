@@ -7,7 +7,7 @@ issueTrackerURL  = "${properties["mod.link.issues"]}"
 modId       = "${properties["mod.id"]}"
 version     = "${properties["mod.version"]}+neoforge-${properties["minecraft.version"]}"
 displayName = "${properties["mod.name"]}"
-description = "${properties["mod.description"]}."
+description = "${properties["mod.description"]}"
 authors     = "${properties["mod.author"]}"
 logoFile    = "assets/${properties["mod.id"]}/icon.png"
 
@@ -29,8 +29,8 @@ side         = "BOTH"
 modId        = "tcdcommons"
 type         = "required"
 versionRange = "${properties["neo.toml.dependencies.tcdcommons"]}"
-ordering     = "AFTER"
+ordering     = "BEFORE"
 side         = "BOTH"
 
 # Mixin declarations are dynamically inserted below:
-${properties["mixins"]}
+${properties["neoforge.mixins"]}

@@ -10,22 +10,25 @@ import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsView;
 import com.thecsdev.betterstats.resource.BLanguage;
 import com.thecsdev.commonmc.api.client.stats.LocalPlayerStatsProvider;
 import com.thecsdev.commonmc.api.stats.IStatsProvider;
+import io.netty.util.internal.UnstableApi;
+import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.stats.Stat;
+import net.minecraft.stats.StatType;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
@@ -47,20 +50,21 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	/**
 	 * "Special" {@link McbsEditorTab} instance, specifically for interfacing with
 	 * {@link LocalPlayerStatsProvider} data.
-	 * <p>
-	 * TODO - This is marked as {@link ApiStatus.Internal} because I plan to come up
-	 *        with some other mechanism for identifying and treating "special" tabs.
 	 */
 	@ApiStatus.Internal
 	public static final McbsEditorFileTab LOCALPLAYER = new McbsEditorFileTab(new McbsFile());
 	// ==================================================
 	private final @NotNull  McbsFile          mcbsFile;
 	// --------------------------------------------------
+	private final @NotNull  ReadOnlyStats     _roStats;
 	private final @NotNull  StatsView.Filters _statFilters = new Filters();
 	private       @Nullable Path              _lastSaveFile;
+	// --------------------------------------------------
+	private                 long              filterEditCount = Long.MIN_VALUE;
 	// ==================================================
 	public McbsEditorFileTab(@NotNull McbsFile mcbsFile) throws NullPointerException {
 		this.mcbsFile = Objects.requireNonNull(mcbsFile);
+		this._roStats = new ReadOnlyStats(mcbsFile.getStats());
 	}
 	public McbsEditorFileTab(@NotNull Path path) throws NullPointerException, IOException {
 		this(new McbsFile());
@@ -77,24 +81,43 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	// ==================================================
 	public final @Override @NotNull Component getDisplayName()
 	{
-		if(this == LOCALPLAYER)
-			return head("Steve").append(" ").append(BLanguage.gui_menubar_view_localPlayerStats());
+		//display name for local player's statistics
+		if(this == LOCALPLAYER) {
+			final var playerName = Optional.ofNullable(Minecraft.getInstance().player)
+					.map(p -> p.nameAndId().name())
+					.orElse("Steve");
+			return head(playerName).append(" ").append(BLanguage.gui_menubar_view_localPlayerStats());
+		}
+
+		//display name for statistics from a saved file
 		else if(this._lastSaveFile != null)
 			return head("Steve").append(" ").append(literal(this._lastSaveFile.getFileName().toString()));
+
+			//display name for an anonymous instance of statistics
 		else
 			return head("Steve").append(" ").append(literal(getClass().getSimpleName() + "@" + hashCode()));
 	}
 	// --------------------------------------------------
 	/**
+	 * Returns the raw unfiltered {@link McbsFile} instance this MVC controller
+	 * controls.
+	 * <p>
+	 * It is generally recommended not to manually write data in there such that
+	 * it bypasses this controller. Use this for read-only operations only.
+	 * <p>
+	 * If you <b>really</b> must write, call {@link #addEditCount()} afterward.
+	 */
+	public final @UnstableApi @NotNull McbsFile getMcbsFile() { return this.mcbsFile; }
+
+	/**
 	 * Returns an {@link IStatsProvider} view of the {@link McbsStats} instance
-	 * of the {@link McbsFile} this {@link McbsEditorFileTab} is managing.
+	 * this {@link McbsEditorFileTab} is managing.
 	 * <p>
 	 * <b><u>Important API note:</u></b><br>
 	 * Intended to be <b>read-only</b>! Attempts to set stat values may and
-	 * likely will {@code throw}!
+	 * will {@code throw}!
 	 */
-	//TODO - Return an object that's truly read-only.
-	public final @NotNull IStatsProvider getStats() { return this.mcbsFile.getStats(); }
+	public final @NotNull IStatsProvider getStats() { return this._roStats; }
 	// ==================================================
 	/**
 	 * Returns the {@link StatsView} instance that is currently selected for
@@ -122,6 +145,26 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	 * stats are to be shown on screen.
 	 */
 	public final @NotNull StatsView.Filters getStatFilters() { return this._statFilters; }
+	// ==================================================
+	/**
+	 * Returns the total number of edits to {@code Filters} made via
+	 * {@link #getStatFilters()}. This value increments each time a change occurs.
+	 * <p>
+	 * This can be used to track filter changes and determine if this tab's filters
+	 * have been modified since they were last checked.
+	 * @since 5.10.0
+	 */
+	public final long getFilterEditCount() { return this.filterEditCount; }
+
+	/**
+	 * Increments the {@link #getFilterEditCount()} value by {@code 1}.
+	 * <p>
+	 * This method is to be automatically invoked whenever a modification occurs
+	 * within {@link #getStatFilters()}.
+	 * @since 5.10.0
+	 * @see #getFilterEditCount()
+	 */
+	public final void addFilterEditCount() { this.filterEditCount++; }
 	// ==================================================
 	/**
 	 * Saves the {@link McbsFile} data of this {@link McbsEditorFileTab} to the
@@ -282,56 +325,80 @@ public final class McbsEditorFileTab extends McbsEditorTab
 	{
 		// ==================================================
 		public final @Override Object put(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.put(key, value);
 		}
 		public void putAll(Map<? extends Identifier, ?> m) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			super.putAll(m);
 		}
 		public Object putIfAbsent(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.putIfAbsent(key, value);
 		}
 		// ==================================================
 		public Object computeIfAbsent(Identifier key, Function<? super Identifier, ?> mappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.computeIfAbsent(key, mappingFunction);
 		}
 		public Object computeIfPresent(Identifier key, BiFunction<? super Identifier, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.computeIfPresent(key, remappingFunction);
 		}
 		public Object compute(Identifier key, BiFunction<? super Identifier, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.compute(key, remappingFunction);
 		}
 		// ==================================================
 		public Object remove(Object key) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.remove(key);
 		}
 		public boolean remove(Object key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.remove(key, value);
 		}
 		// ==================================================
 		public boolean replace(Identifier key, Object oldValue, Object newValue) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.replace(key, oldValue, newValue);
 		}
 		public Object replace(Identifier key, Object value) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.replace(key, value);
 		}
 		public void replaceAll(BiFunction<? super Identifier, ? super Object, ?> function) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			super.replaceAll(function);
 		}
 		// ==================================================
 		public Object merge(Identifier key, Object value, BiFunction<? super Object, ? super Object, ?> remappingFunction) {
-			McbsEditorFileTab.this.addEditCount();
+			McbsEditorFileTab.this.addFilterEditCount();
 			return super.merge(key, value, remappingFunction);
+		}
+		// ==================================================
+	}
+	// ================================================== ==================================================
+	//                                      ReadOnlyStats IMPLEMENTATION
+	// ================================================== ==================================================
+	/**
+	 * {@link IStatsProvider} implementation that acts as a wrapper for another
+	 * {@link IStatsProvider} instance, exposing no functions for mutability.
+	 */
+	private static final @ApiStatus.Internal class ReadOnlyStats implements IStatsProvider
+	{
+		// ==================================================
+		private final @NotNull IStatsProvider stats;
+		// ==================================================
+		public ReadOnlyStats(@NotNull IStatsProvider stats) throws NullPointerException {
+			this.stats = Objects.requireNonNull(stats);
+		}
+		// ==================================================
+		public final @Override <T> int getIntValue(Stat<T> stat) {
+			return this.stats.getIntValue(stat);
+		}
+		public final @Override <T> int getIntValue(@NotNull StatType<T> type, @NonNull T subject) throws NullPointerException {
+			return this.stats.getIntValue(type, subject);
 		}
 		// ==================================================
 	}

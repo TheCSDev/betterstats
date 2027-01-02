@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title> Better Statistics Screen | Language documentation</title>
+
+		<style>
+			section {
+				padding: 1em;
+				margin-bottom: 2em;
+				background-color: #EEEEEE;
+			}
+			section p { margin-top: 0; }
+			code { background: #CCCCCC; }
+		</style>
+	</head>
+
+	<body>
+		<center><h3>Mod description for 'Mod Menu'</h3></center>
+		<center><p>Name and descriptions for this mod, that show up in <a href="https://modrinth.com/project/mOgUt4GM" target="_blank">Mod Menu</a>.</p></center>
+		<section>
+			<div>
+				<p><b>modmenu.nameTranslation.betterstats</b></p>
+				The display name of the mod within the 'Mod Menu' interface.
+			</div>
+			<hr>
+	
+			<div>
+				<p><b>modmenu.summaryTranslation.betterstats</b></p>
+				The summary description of the mod within the 'Mod Menu' interface.
+			</div>
+			<hr>
+		</section>
+
+		<center><h3>Mob categories</h3></center>
+		<center><p>
+			Much like how items have their own corresponding creative mode tabs, mobs too have their categories. The following
+			language texts aim to give those categories user-friendly names.
+		</p></center>
+		<section>
+			<div>
+				<p><b>mobCategory.monster</b></p>
+				Hostile creatures like zombies, skeletons, creepers, blazes, etc.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>mobCategory.creature</b></p>
+				Friendly creatures like pigs, cows, sheep, foxes, striders, etc.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>mobCategory.ambient</b></p>
+				As of <code>26.1.2</code>, it contains only 1 mob; bat. There could be more in the future.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>mobCategory.axolotls</b></p>
+				As of <code>26.1.2</code>, it contains only 1 mob; axolotl. There could be more in the future.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>mobCategory.underground_water_creature</b></p>
+				As of <code>26.1.2</code>, it contains only 1 mob; glow squid. There could be more in the future.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>mobCategory.water_creature</b></p>
+				For creatures who call the underwater their home.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>mobCategory.water_ambient</b></p>
+				Underwater ambient creatures, like fish.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>mobCategory.misc</b></p>
+				Miscellaneous entities, typically ones that aren't "alive". Includes stuff like boats, minecarts, armor stands,
+				snowballs, etc.
+			</div>
+			<hr>
+		</section>
+
+		<center><h3>Statistics</h3></center>
+		<section>
+			<div>
+				<p><b>stat.blocksButton</b></p>
+				The vanilla game has "General", "Items", and "Mobs" buttons/menus. This mod has an additional one; "Blocks".
+				This additional section allows users to see their statistics related specifically to blocks.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>stat.betterstats.time_since_login</b></p>
+				Name of the <code>betterstats:time_since_login</code> general/custom stat. This temporal stat tracks how long
+				the player's current session is.
+			</div>
+			<hr>
+		</section>
+		
+		<center><h3>/statistics & /stats command</h3></center>
+		<section>
+			<div>
+				<p><b>commands.statistics.edit.output</b></p>
+				Output for the <code>/statistics edit</code> command.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>commands.statistics.clear.output</b></p>
+				Output for the <code>/statistics clear</code> command.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>commands.statistics.clear.kick</b></p>
+				The <code>/statistics clear</code> command kicks players whose statistics are cleared. This mechanism
+				prevents client/server desync issues with statistics. When a player is kicked for this reason, this
+				is the message that shows up on their screen.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>commands.statistics.query.output</b></p>
+				Output for the <code>/statistics query</code> command.
+			</div>
+			<hr>
+		</section>
+		
+		<center><h3>Configurations/Settings related to this mod</h3></center>
+		<center><p>Language texts used when presenting the user with a GUI interface to configure this mod.</p></center>
+		<section>
+			<div>
+				<p><b>betterstats.config.common.register_commands</b></p>
+				User-friendly name of the "Register commands" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.common.register_commands.tooltip</b></p>
+				User-friendly description of the "Register commands" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.common.api_endpoint</b></p>
+				User-friendly name of the "API endpoint" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.common.api_endpoint.tooltip</b></p>
+				User-friendly description of the "API endpoint" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.common.experimental_features</b></p>
+				User-friendly name of the "Experimental features" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.common.experimental_features.tooltip</b></p>
+				User-friendly description of the "Experimental features" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.client.allow_chat_psa</b></p>
+				User-friendly name of the "Allow chat PSA messages" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.client.allow_chat_psa.tooltip</b></p>
+				User-friendly description of the "Allow chat PSA messages" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.client.gui_mobs_follow_cursor</b></p>
+				User-friendly name of the "GUI mobs follow cursor" property.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.config.client.gui_mobs_follow_cursor.tooltip</b></p>
+				User-friendly description of the "GUI mobs follow cursor" property.
+			</div>
+			<hr>
+		</section>
+		
+		<center><h3>Menubar</h3></center>
+		<center><p>
+			The GUI menubar panel that appears at the top of the better "Statistics" screen.
+		</p></center>
+		<section>
+			<div>
+				<p><b>betterstats.gui.menubar.file</b></p>
+				<code>File</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.file.new</b></p>
+				<code>File > New</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.file.open</b></p>
+				<code>File > Open</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.file.save_as</b></p>
+				<code>File > Save as</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.file.settings</b></p>
+				<code>File > Settings</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.file.close</b></p>
+				<code>File > Close</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.view</b></p>
+				<code>View</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.view.vanilla_screen</b></p>
+				<code>View > Vanilla screen</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.view.homepage</b></p>
+				<code>View > Home</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.view.local_player_stats</b></p>
+				<code>View > My statistics</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.view.stats_view</b></p>
+				<code>View > Switch view</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.about</b></p>
+				<code>About</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.about.source_code</b></p>
+				<code>About > Source code</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.about.support_me</b></p>
+				<code>About > Support me</code> menubar item.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.menubar.about.legal_notices</b></p>
+				<code>About > Legal notices</code> menubar item.
+			</div>
+			<hr>
+		</section>
+
+		<center><h3>Stats view</h3></center>
+		<center><p>
+			When looking at statistics, to the left in the "Filters" menu, there is a dropdown called "Stats view" near the top
+			of the "Filters" panel. That dropdown allows users to select what is known as a "stats view". A "stats view" is
+			what determines which statistics are to be shown on screen; be it general or items or blocks or mobs etc.<br>
+			Language texts featured here are related to those "stats views", and each "view" may have its own dedicated texts.
+		</p></center>
+		<section>
+			<div>
+				<p><b>betterstats.gui.statsview.filters</b></p>
+				The "Filters" label shown on the left side where the "Filters" panel is.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.selected_view</b></p>
+				Tooltip for the dropdown menu that allows users to select the current "stats view".
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.search</b></p>
+				Placeholder text for the text field that is used for searching.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.show_all_stats</b></p>
+				The filters checkbox whose label says "Show all stats". Ticking this checkbox shows all related
+				statistics regardless of their values.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.sort_by</b></p>
+				Tooltip text for the "Sort by" filter dropdown.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.group_by</b></p>
+				Tooltip text for the "Group by" filter dropdown.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.group_by.all</b></p>
+				"Group by" filter option that groups all statistics in one singular group.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.group_by.mod</b></p>
+				"Group by" filter option that groups statistics by the mod they originate from.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.group_by.mob_category</b></p>
+				"Group by" filter option that groups mob statistics based on mob categories.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.group_by.creative_mode_tab</b></p>
+				"Group by" filter option that groups item statistics based on the tab items appear in - in the creative mode inventory.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.distance_unit</b></p>
+				Tooltip text for the "Distance unit" filter dropdown.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.filter.time_unit</b></p>
+				Tooltip text for the "Time unit" filter dropdown.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.stats.no_stats</b></p>
+				Text that shows up when there are no statistics to show (either because the player doesn't have any or because
+				none match the given filters' criteria).
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.stats.ctxmenu.view_error_info</b></p>
+				Sometimes, errors may occur when rendering specific statistics on screen. In such cases, right-clicking such
+				errored stats may present the user with a choice to "View error info". That choice uses this textual label.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.gui.statsview.stats.ctxmenu.view_on_wiki</b></p>
+				Right-clicking statistics about a given thing may present the user with a choice to visit the Minecraft wiki
+				article about the corresponding thing. That choise uses this textual label.
+			</div>
+			<hr>
+		</section>
+
+		<center><h3>Home tab</h3></center>
+		<center><p>
+			Texts that appear on the introductory "Home" tab that is shown when the user opens the better "Statistics" screen
+			for the first time in a given session.
+		</p></center>
+		<section>
+			<div>
+				<p><b>betterstats.gui.home_tab.featured_stats</b></p>
+				For the section featuring "Featured statistics".
+			</div>
+			<hr>
+		</section>
+		
+		<center><h3>Credits</h3></center>
+		<center><p>Texts related to "Credits" that are featured on the "Home" tab.</p></center>
+		<section>
+			<div>
+				<p><b>betterstats.credits</b></p>
+				Generic "Credits" label. Used to indicate that a section of GUI is for crediting stuff and people.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.top_sponsors</b></p>
+				Credits section featuring top sponsors.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.top_sponsors.summary</b></p>
+				Description of the credits section featuring top sponsors.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.recent_sponsors</b></p>
+				Credits section featuring recent sponsors.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.recent_sponsors.summary</b></p>
+				Description of the credits section featuring recent sponsors.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.recent_sponsors.entry.sponsor</b></p>
+				"Call to action" button with intent to get people to click on it to sponsor the project.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.recent_sponsors.entry.sponsor.summary</b></p>
+				Description of the "call to action" button that intends to get people to sponsor the project.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.special_thanks</b></p>
+				Credits section for "Special thanks" that thanks things and people who are special.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.special_thanks.summary</b></p>
+				Description of the "Special thanks" credits section.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.special_thanks.entry.you</b></p>
+				"Special thanks" entry crediting you! Yes YOU, the one reading this. Thank you!
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.special_thanks.entry.you.summary</b></p>
+				Description of the "Special thanks" entry that credits you.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.special_thanks.entry.contributors</b></p>
+				"Special thanks" entry crediting contributors. Given you are reading this, it is likely you too
+				may end up credited here. Translate this mod for the community, and you too may be credited as
+				a contributor!
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.special_thanks.entry.contributors.summary</b></p>
+				Description of the "Special thanks" entry that credits contributors.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.contributors</b></p>
+				Title of the dedicated "Contributors" credits section that credits those who contributed to this project.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.contributors.summary</b></p>
+				Description of the dedicated "Contributors" credits section.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.contributors.entry.contribute</b></p>
+				"Call to action" button whose goal is to get people to contribute to this project.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.contributors.entry.contribute.summary</b></p>
+				Description of the "call to action" button that seeks to get people to contribute to this project.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.founder_contributors</b></p>
+				Title of the dedicated credits section crediting people who contributed to this project prior to
+				<code>v5.X</code>.
+			</div>
+			<hr>
+			
+			<div>
+				<p><b>betterstats.credits.section.founder_contributors.summary</b></p>
+				Description of the "Founder contributors" credits section.
+			</div>
+			<hr>
+		</section>
+	</body>
+</html>

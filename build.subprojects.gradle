@@ -1,0 +1,25 @@
+//code to execute for all subprojects
+subprojects
+{
+	//skip the ':buildSrc' project
+	if(it.path.toLowerCase(Locale.ENGLISH) == ":buildsrc")
+		return
+
+	//apply these plugins to each subproject
+	apply plugin: 'dev.architectury.loom'
+	apply plugin: 'architectury-plugin'
+
+	//set the compiled jar file's base name
+	base { archivesName = "${project["mod.id"]}" }
+
+	//common dependencies used by all subprojects
+	dependencies
+	{
+		minecraft "net.minecraft:minecraft:${project["minecraft.version"]}"
+		mappings loom.officialMojangMappings()
+	}
+
+	//apply the shared Java and resource configuration scripts
+	apply from: rootProject.file("buildsc.javacfg.gradle")
+	apply from: rootProject.file("buildsc.resources.gradle")
+}

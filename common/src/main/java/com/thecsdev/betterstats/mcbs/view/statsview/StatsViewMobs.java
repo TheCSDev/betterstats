@@ -8,7 +8,6 @@ import com.thecsdev.betterstats.client.gui.panel.StatsSummaryPanel;
 import com.thecsdev.betterstats.resource.BLanguage;
 import com.thecsdev.betterstats.resource.BSprites;
 import com.thecsdev.common.util.annotations.Virtual;
-import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.ctxmenu.TContextMenu;
 import com.thecsdev.commonmc.api.client.gui.misc.TTextureElement;
 import com.thecsdev.commonmc.api.client.gui.screen.TTextDialogScreen;
@@ -22,14 +21,18 @@ import com.thecsdev.commonmc.resource.TLanguage;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.SpawnEggItem;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -77,7 +80,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 				getStatsPredicate(context.getFilters()),
 				getStatsSorter(context.getFilters()));
 		if(allStats.isEmpty()) return; //nothing to show
-		final int perPage    = 200;
+		final int perPage    = BetterStats.getConfig().getReducedGui() ? 100 : 200;
 		final var pagedStats = StatsPageChooser.applyFilter(allStats, context.getFilters(), perPage);
 
 		//group stats and initialize each group
@@ -103,15 +106,16 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		//obtain stats instance
 		final var stats = widget.statsProperty().get();
 		assert stats != null;
-		//noinspection unchecked - context menu
-		widget.contextMenuProperty().set((Function<TElement, TContextMenu>)(Object) CTX_MENU, StatsViewMobs.class);
+
+		//context menu
+		widget.contextMenuProperty().set(__ -> CTX_MENU.apply(context, widget), StatsViewMobs.class);
 		widget.followsCursorProperty().set(BetterStats.getConfig().getGuiMobsFollowCursor(), StatsViewMobs.class);
 	}
 
 	/**
 	 * Constructs a context menu for a given {@link TEntityStatsWidget}.
 	 */
-	private static final Function<TEntityStatsWidget, TContextMenu> CTX_MENU = widget ->
+	private static final BiFunction<StatsInitContext, TEntityStatsWidget, TContextMenu> CTX_MENU = (context, widget) ->
 	{
 		//obtain the stats data and ensure it is present
 		final var stats = widget.statsProperty().get();
@@ -120,6 +124,9 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		//create the context menu builder
 		final var client  = Objects.requireNonNull(widget.getClient(), "Missing 'client' instance");
 		final var builder = new TContextMenu.Builder(client);
+
+		// ---------- inspections
+		builder.addSeparator();
 
 		//error information
 		final @Nullable var displayError = widget.getDisplayError();
@@ -134,7 +141,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 						client.setScreen(dialog.getAsScreen());
 					});
 
-		//wiki url
+		//"View on Wiki" button
 		if(Objects.equals(stats.getSubjectID().getNamespace(), DEFAULT_NAMESPACE)) {
 			final var url_wiki = String.format("https://minecraft.wiki/w/%s", stats.getSubjectID().getPath());
 			builder.addButton(
@@ -142,7 +149,27 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 					__ -> Util.getPlatform().openUri(url_wiki));
 		}
 
-		//close button, and thenbuild and return a new context menu
+		// ---------- actions
+		builder.addSeparator();
+
+		//give command
+		{
+			final @Nullable var player = client.player;
+			final @Nullable var egg    = SpawnEggItem.byId(stats.getSubject());
+			if(egg != null && player != null && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+				builder.addButton(
+						block("block/command_block_front").append(" /give @s"),
+						__ -> player.connection.sendCommand(
+								"give @s " +
+								Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(egg)) + " " +
+								egg.getDefaultMaxStackSize()
+						));
+		}
+
+		// ---------- finish
+		builder.addSeparator();
+
+		//close button, and then build and return a new context menu
 		builder.addButton(
 			gui(BSprites.gui_icon_close()).append(" ").append(BLanguage.gui_menubar_file_close()),
 			__ -> {});
@@ -167,7 +194,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		// ==================================================
 		public static final SortBy VANILLA = new SortBy(
 				"VANILLA", Component.literal("-"),
-				(o1, o2) -> 0);
+				(a, b) -> 0);
 		public static final SortBy ALPHABETICAL = new SortBy(
 				"ALPHABETICAL", Component.literal("A-Z"),
 				comparing(stat -> stat.getSubjectDisplayName().getString()));
@@ -233,7 +260,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 		}
 		// ==================================================
 		/**
-		 * Retuns all {@link SortBy} instances that are to be used.
+		 * Returns all {@link SortBy} instances that are to be used.
 		 */
 		public static final @NotNull Collection<SortBy> values()
 		{
@@ -282,7 +309,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 						return ModInfoProvider.getInstance().getModInfo(entry.getKey()).getName();
 					},
 					Map.Entry::getValue,
-					(existing, replacement) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		}),
@@ -298,7 +325,7 @@ public sealed @ApiStatus.Internal class StatsViewMobs extends SubjectStatsView<E
 			return map.entrySet().stream().collect(Collectors.toMap(
 					entry -> translatable("mobCategory." + entry.getKey().getName()),
 					Map.Entry::getValue,
-					(existing, replacement) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		});

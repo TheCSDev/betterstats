@@ -31,7 +31,6 @@ public final class MenubarItemView extends MenubarItem
 	// ==================================================
 	public final @Override @NotNull Component getDisplayName() { return BLanguage.gui_menubar_view(); }
 	// --------------------------------------------------
-	@SuppressWarnings("DataFlowIssue")
 	public final @Override @NotNull TContextMenu createContextMenu(
 			@NotNull Minecraft client, @NotNull McbsEditor mcbsEditor)
 	{

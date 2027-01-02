@@ -1,0 +1,65 @@
+// ==================================================
+import static TCDModUtils.getMixinFileNames
+// ==================================================
+//load a copy of root project's properties (Project#getProperties() went kaboom)
+final var props = new Properties()
+rootProject.file("gradle.properties").withInputStream { props.load(it) }
+
+//collect mixin config files from this subproject and the :common subproject
+var mixins = new ArrayList<String>()
+mixins.addAll(getMixinFileNames(project))
+if(project.path != ":common")
+	mixins.addAll(getMixinFileNames(project(":common")))
+mixins = mixins.unique()
+
+//construct and include platform-specific mixin properties
+props["fabric.mixins"] = mixins
+		.collect { "\"$it\"" }
+		.join(',')
+		.with { "[$it]" }
+props["neoforge.mixins"] = mixins
+		.collect { '[[mixins]]\nconfig = "' + it + '"\n' }
+		.join('\n')
+// --------------------------------------------------
+final String modId       = rootProject.findProperty("mod.id").toString()
+final String packagePath = rootProject.findProperty("maven.group").toString().replace('.', '/').toLowerCase(Locale.ROOT)
+// ==================================================
+tasks.named("processResources", ProcessResources)
+{
+	//include the gradle properties file but renamed as 'mod-id.properties', and the license
+	if(project.path == ":common")
+	{
+		from(rootProject.file("gradle.properties")) { rename { "${modId}.properties" } }
+		from(rootProject.file("LICENSE.md"))
+	}
+
+	//exclude nested jar files
+	exclude("META-INF/jarjar/**")
+
+	//expand root project properties and mixin lists in metadata/resource files
+	filesMatching(["fabric.mod.json", "*.json", "pack.mcmeta", "META-INF/neoforge.mods.toml"]) {
+		expand(properties: props)
+	}
+}
+// --------------------------------------------------
+tasks.withType(Jar).configureEach
+{
+	//do not include empty directories in the final jars
+	includeEmptyDirs = false
+
+	//exclude all nested jar files in 'META-INF/jarjar'
+	exclude("META-INF/jarjar/**")
+
+	//exclude '.class' files that do not belong in the maven group.
+	//such files are only meant to be placeholders for optional external libraries
+	eachFile
+	{
+		//only apply filtering logic to '.class' files
+		if(!getName().toLowerCase(Locale.ROOT).endsWith('.class'))
+			return
+		//if the class is NOT inside the allowed package path, exclude it
+		if(!getPath().toLowerCase(Locale.ROOT).replace("\\", "/").contains(packagePath))
+			exclude()
+	}
+}
+// ==================================================

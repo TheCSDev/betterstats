@@ -3,6 +3,7 @@ package com.thecsdev.betterstats;
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
+import com.thecsdev.commonmc.TCDCommonsConfig;
 import com.thecsdev.commonmc.api.config.ModConfig;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.NonNull;
@@ -20,24 +21,35 @@ public final class BetterStatsConfig extends ModConfig
 	// ==================================================
 	private @Expose @SerializedName("common-registerCommands")     boolean commands         = true;
 	private @Expose @SerializedName("common-apiEndpoint")          String  apiEndpointStr   = "https://api.thecsdev.com/";
+	private @Expose @SerializedName("common-experimentalFeatures") boolean experiments      = false;
+	private @Expose @SerializedName("common-reducedGui")           boolean reducedGui       = false;
+	// --------------------------------------------------
 	private @Expose @SerializedName("client-allowChatPsaMessages") boolean allowChatPsa     = true;
 	private @Expose @SerializedName("client-guiMobsFollowCursor")  boolean mobsFollowCursor = true;
 	// --------------------------------------------------
 	private transient @NotNull URI apiEndpoint;
 	// ==================================================
-	public BetterStatsConfig()
-	{
-		//initialize super
+	public BetterStatsConfig() {
 		super(MOD_ID);
-
-		//initialize fields
 		this.apiEndpoint = URI.create(this.apiEndpointStr);
+	}
+	// ==================================================
+	protected final @Override void onLoad(@NonNull JsonObject from)
+	{
+		//attempt to parse the api endpoint URI instance
+		//(use default value if parsing fails)
+		try {
+			this.apiEndpoint = URI.create(this.apiEndpointStr);
+		} catch(RuntimeException e) {
+			this.apiEndpoint    = new BetterStatsConfig().apiEndpoint;
+			this.apiEndpointStr = this.apiEndpoint.toString();
+		}
 	}
 	// ==================================================
 	/**
 	 * Whether this mod's commands are to be registered.
 	 */
-	public final boolean canRegisterCommands() { return this.commands; }
+	public final boolean getCanRegisterCommands() { return this.commands; }
 
 	/**
 	 * The HTTP rest API endpoint {@link URI} used by this mod.
@@ -54,7 +66,19 @@ public final class BetterStatsConfig extends ModConfig
 	 * Whether this mod is allowed to display public-service-announcement
 	 * messages in chat.
 	 */
-	public final boolean allowsChatPsaMessages() { return this.allowChatPsa; }
+	public final boolean getAllowsChatPsaMessages() { return this.allowChatPsa; }
+
+	/**
+	 * Whether experimental features are allowed to show up in-game.
+	 */
+	public final boolean getExperimentsEnabled() {
+		return TCDCommonsConfig.FLAG_DEV_ENV || this.experiments;
+	}
+
+	/**
+	 * Whether the amount GUI elements on screen should be reduced.
+	 */
+	public final boolean getReducedGui() { return this.reducedGui; }
 	// ==================================================
 	/**
 	 * Sets whether this mod's commands are to be registered.
@@ -83,17 +107,15 @@ public final class BetterStatsConfig extends ModConfig
 	 * messages in chat.
 	 */
 	public final void setAllowChatPsaMessages(boolean value) { this.allowChatPsa = value; }
-	// ==================================================
-	protected final @Override void onLoad(@NonNull JsonObject from)
-	{
-		//attempt to parse the api endpoint URI instance
-		//(use default value if parsing fails)
-		try {
-			this.apiEndpoint = URI.create(this.apiEndpointStr);
-		} catch(RuntimeException e) {
-			this.apiEndpoint    = new BetterStatsConfig().apiEndpoint;
-			this.apiEndpointStr = this.apiEndpoint.toString();
-		}
-	}
+
+	/**
+	 * Sets whether experimental features are allowed to show up in-game.
+	 */
+	public final void setExperimentsEnabled(boolean value) { this.experiments = value; }
+
+	/**
+	 * Sets the value of {@link #getReducedGui()}.
+	 */
+	public final void setReducedGui(boolean value) { this.reducedGui = value; }
 	// ==================================================
 }

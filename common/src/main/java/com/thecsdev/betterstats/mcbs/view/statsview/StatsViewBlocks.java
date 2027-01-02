@@ -1,5 +1,6 @@
 package com.thecsdev.betterstats.mcbs.view.statsview;
 
+import com.thecsdev.betterstats.BetterStats;
 import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsView;
 import com.thecsdev.betterstats.api.mcbs.view.statsview.StatsViewUtils;
 import com.thecsdev.betterstats.client.gui.panel.StatsPageChooser;
@@ -7,7 +8,6 @@ import com.thecsdev.betterstats.client.gui.panel.StatsSummaryPanel;
 import com.thecsdev.betterstats.resource.BLanguage;
 import com.thecsdev.betterstats.resource.BSprites;
 import com.thecsdev.common.util.annotations.Virtual;
-import com.thecsdev.commonmc.api.client.gui.TElement;
 import com.thecsdev.commonmc.api.client.gui.ctxmenu.TContextMenu;
 import com.thecsdev.commonmc.api.client.gui.misc.TTextureElement;
 import com.thecsdev.commonmc.api.client.gui.tooltip.TTooltip;
@@ -16,6 +16,8 @@ import com.thecsdev.commonmc.api.client.gui.widget.stats.TBlockStatsWidget;
 import com.thecsdev.commonmc.api.stats.IStatsProvider;
 import com.thecsdev.commonmc.api.stats.util.BlockStats;
 import com.thecsdev.commonmc.api.util.modinfo.ModInfoProvider;
+import me.shedaniel.rei.api.client.view.ViewSearchBuilder;
+import me.shedaniel.rei.api.common.util.EntryStacks;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.network.chat.Component;
@@ -24,10 +26,12 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -72,7 +76,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
                 getStatsPredicate(context.getFilters()),
                 getStatsSorter(context.getFilters()));
         if(allStats.isEmpty()) return; //nothing to show
-        final int perPage    = 1550;
+        final int perPage    = BetterStats.getConfig().getReducedGui() ? 500 : 1550;
         final var pagedStats = StatsPageChooser.applyFilter(allStats, context.getFilters(), perPage);
 
         //group stats and initialize each group
@@ -100,14 +104,15 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 		//obtain stats instance
 		final var stats = widget.statsProperty().get();
 		assert stats != null;
-		//noinspection unchecked - context menu
-		widget.contextMenuProperty().set((Function<TElement, TContextMenu>)(Object) CTX_MENU, StatsViewBlocks.class);
+
+		//context menu
+		widget.contextMenuProperty().set(__ -> CTX_MENU.apply(context, widget), StatsViewBlocks.class);
 	}
 
 	/**
 	 * Constructs a context menu for a given {@link TBlockStatsWidget}.
 	 */
-	private static final Function<TBlockStatsWidget, TContextMenu> CTX_MENU = widget ->
+	private static final BiFunction<StatsInitContext, TBlockStatsWidget, TContextMenu> CTX_MENU = (context, widget) ->
 	{
 		//obtain the stats data and ensure it is present
 		final var stats = widget.statsProperty().get();
@@ -116,6 +121,32 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 		//create the context menu builder
 		final var client  = Objects.requireNonNull(widget.getClient(), "Missing 'client' instance");
 		final var builder = new TContextMenu.Builder(client);
+
+		// ---------- inspections
+		builder.addSeparator();
+
+		//"View on Wiki" button
+		if(Objects.equals(stats.getSubjectID().getNamespace(), DEFAULT_NAMESPACE)) {
+			final var url_wiki = String.format("https://minecraft.wiki/w/%s", stats.getSubjectID().getPath());
+			builder.addButton(
+					gui(BSprites.gui_icon_faviconWiki()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewOnWiki()),
+					__ -> Util.getPlatform().openUri(url_wiki));
+		}
+
+		//"View in REI" button
+		assert (ModInfoProvider.getInstance() != null);
+		if(ModInfoProvider.getInstance().isModLoaded("roughlyenoughitems")) {
+			builder.addButton(gui(BSprites.gui_icon_rei()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewInREI()), __ -> {
+				final var stacks = EntryStacks.of(stats.getSubject());
+				ViewSearchBuilder.builder()
+						.addRecipesFor(stacks)
+						.addUsagesFor(stacks)
+						.open();
+			});
+		}
+
+		// ---------- actions
+		builder.addSeparator();
 
 		//give command
 		Optional.ofNullable(client.player).ifPresent(player ->
@@ -142,18 +173,13 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 					});
 		});
 
-		//wiki url
-		if(Objects.equals(stats.getSubjectID().getNamespace(), DEFAULT_NAMESPACE)) {
-			final var url_wiki = String.format("https://minecraft.wiki/w/%s", stats.getSubjectID().getPath());
-			builder.addButton(
-					gui(BSprites.gui_icon_faviconWiki()).append(" ").append(BLanguage.gui_statsview_stats_ctxMenu_viewOnWiki()),
-					__ -> Util.getPlatform().openUri(url_wiki));
-		}
+		// ---------- finish
+		builder.addSeparator();
 
 		//close button, and then build and return a new context menu
 		builder.addButton(
 			gui(BSprites.gui_icon_close()).append(" ").append(BLanguage.gui_menubar_file_close()),
-			__ -> {});
+				__ -> {});
 		return builder.build();
 	};
 	// --------------------------------------------------
@@ -175,7 +201,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 		// ==================================================
 		public static final SortBy VANILLA = new SortBy(
 				"VANILLA", Component.literal("-"),
-				(o1, o2) -> 0);
+				(a, b) -> 0);
 		public static final SortBy ALPHABETICAL = new SortBy(
 				"ALPHABETICAL", Component.literal("A-Z"),
 				comparing(stat -> stat.getSubjectDisplayName().getString()));
@@ -290,7 +316,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 						return ModInfoProvider.getInstance().getModInfo(entry.getKey()).getName();
 					},
 					Map.Entry::getValue,
-					(existing, replacement) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		}),
@@ -305,7 +331,7 @@ public final @ApiStatus.Internal class StatsViewBlocks extends SubjectStatsView<
 			return map.entrySet().stream().collect(Collectors.toMap(
 					entry -> entry.getKey() != null ? entry.getKey().getDisplayName() : Component.literal("*"),
 					Map.Entry::getValue,
-					(existing, replacement) -> existing,
+					(existing, __) -> existing,
 					LinkedHashMap::new
 			));
 		});
